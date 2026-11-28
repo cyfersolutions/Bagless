@@ -1,0 +1,22 @@
+# dependencies and build output
+/node_modules
+/.next/
+/out/
+*.tsbuildinfo
+next-env.d.ts
+
+# secrets: never commit these
+.env
+.env.*
+!.env.example
+
+# generated voice and sound cache
+/.cache/
+
+# files kept on this computer only (not part of the deployed app)
+/unused-assets/
+/source-videos/
+
+# misc
+.DS_Store
+npm-debug.log*

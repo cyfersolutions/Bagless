@@ -1,0 +1,8 @@
+# Kept on this computer only. These are not part of the deployed app.
+.env
+.env.*
+.cache
+unused-assets
+source-videos
+.next
+node_modules

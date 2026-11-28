@@ -1,0 +1,970 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Fredoka", ui-rounded, system-ui, sans-serif;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  background: #a8e1ff;
+  color: #2b2350;
+  font-family: var(--font-sans);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:enabled {
+  cursor: pointer;
+}
+
+.welcome {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: 1.25rem;
+  overflow-y: auto;
+  padding: 4.5rem 1rem 1.5rem;
+  background: linear-gradient(#a8e1ff 0 68%, #8ed66f 68%);
+}
+
+.chunky {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  height: 4rem;
+  padding: 0 1.75rem;
+  border-radius: 28px;
+  background: var(--c);
+  box-shadow: 0 6px 0 var(--d), 0 10px 18px rgb(43 35 80 / 0.25);
+  color: white;
+  font-size: 1.5rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.18);
+  transition: transform 120ms ease-out, box-shadow 120ms ease-out;
+}
+.chunky:enabled:active {
+  transform: translateY(5px);
+  box-shadow: 0 1px 0 var(--d);
+}
+.chunky:disabled {
+  --c: #d6d1df;
+  --d: #aaa3b8;
+}
+.chunky-round {
+  width: 4rem;
+  padding: 0;
+  border-radius: 999px;
+}
+.chunky-light {
+  color: #2b2350;
+  text-shadow: none;
+}
+
+/* The Dashboard's way back to the world: a smaller toy key in the app's style, on a sky-blue bar. */
+.dashboard-bar {
+  background: linear-gradient(#a8e1ff, #d6f0ff);
+  box-shadow: 0 2px 10px rgb(43 35 80 / 0.18);
+}
+.back-key {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.5rem;
+  height: 3rem;
+  padding: 0 1.3rem 0 1rem;
+  border-radius: 999px;
+  background: #3f9c4c;
+  box-shadow: 0 4px 0 #276b32, 0 6px 12px rgb(43 35 80 / 0.2);
+  color: white;
+  font-size: 1.2rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.18);
+  transition: transform 120ms ease-out, box-shadow 120ms ease-out;
+}
+.back-key:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #276b32;
+}
+
+.pill {
+  display: flex;
+  height: 4rem;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 999px;
+  padding: 0 1.5rem;
+  color: white;
+  font-size: 1.6rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.18);
+  box-shadow: 0 6px 0 #cfc8e0;
+}
+
+.hint {
+  position: absolute;
+  bottom: 1rem;
+  left: 1rem;
+  z-index: 40;
+  pointer-events: none;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.92);
+  padding: 0.5rem 1.25rem;
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+
+.dock {
+  position: fixed;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 50;
+  display: flex;
+  gap: 0.6rem;
+  /* Five buttons are too wide for a phone, so they wrap onto a second row. */
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: calc(100vw - 1.5rem);
+}
+.dock-button {
+  position: relative;
+  display: flex;
+  width: 5.2rem;
+  height: 5.2rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 4px solid #fff3d6;
+  border-radius: 24px;
+  box-shadow: 0 5px 0 rgb(0 0 0 / 0.35), 0 8px 16px rgb(0 0 0 / 0.25);
+  color: white;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.1;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
+}
+.dock-button:active {
+  translate: 0 4px;
+}
+.dock-button b {
+  position: absolute;
+  top: -10px;
+  right: -8px;
+  display: grid;
+  width: 1.8rem;
+  height: 1.8rem;
+  place-items: center;
+  border: 2px solid white;
+  border-radius: 99px;
+  background: #e5231b;
+  font-size: 1rem;
+}
+.dock-alert {
+  animation: wiggle 2.4s ease-in-out infinite;
+}
+@media (max-width: 760px) {
+  .hint {
+    bottom: 6.8rem;
+    right: 1rem;
+    font-size: 0.85rem;
+    text-align: center;
+  }
+  .dock-button {
+    width: 4.7rem;
+    height: 4.7rem;
+  }
+}
+
+.level-card {
+  display: flex;
+  /* Grows with the screen: 17rem on phones and small screens, up to 26rem on big ones. */
+  --card: clamp(17rem, 26vw, 26rem);
+  width: min(var(--card), 80vw);
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--card) * 0.03);
+  border: 5px solid white;
+  border-radius: 36px;
+  box-shadow: 0 9px 0 var(--d), 0 14px 26px rgb(43 35 80 / 0.28);
+  padding: calc(var(--card) * 0.09) 1rem;
+  color: white;
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.2);
+}
+.level-card > span {
+  font-size: calc(var(--card) * 0.265);
+  line-height: 1.1;
+}
+.level-card strong {
+  font-size: calc(var(--card) * 0.141);
+  line-height: 1.1;
+}
+.level-card small {
+  font-size: calc(var(--card) * 0.068);
+  font-weight: 500;
+}
+.level-card:active {
+  translate: 0 5px;
+}
+.level-card-on {
+  border-color: #ffd45c;
+}
+
+/* KG: bright, with big clear letters for children who are learning to read. */
+.level-kg,
+.level-kg button,
+.level-kg input {
+  font-family: "Andika", var(--font-sans);
+}
+.level-kg .sign,
+.level-kg .place-button,
+.level-kg .house-card,
+.level-kg .lesson-tag,
+.level-kg .exit-sign,
+.level-kg .tag {
+  border: 4px solid #ff9f3d;
+  background: #fffdf3;
+  box-shadow: 0 6px 0 #d9761a;
+  color: #16213e;
+  font-family: "Andika", var(--font-sans);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.level-kg .sign {
+  padding: 0.3rem 1.2rem;
+  font-size: 2.6rem;
+}
+.level-kg .sign-on {
+  background: #ffd84d;
+}
+.level-kg .exit-sign {
+  border-color: #2f9e44;
+  box-shadow: 0 5px 0 #1d6b2c;
+  font-size: 2.4rem;
+}
+.level-kg .place-button small {
+  font-size: 1.15rem;
+}
+.level-kg .house-card small {
+  font-size: 1.05rem;
+}
+.level-kg .speech {
+  max-width: 80vw;
+  white-space: normal;
+  width: max-content;
+  font-size: 2.6rem;
+  font-weight: 700;
+}
+.level-kg .pill {
+  font-size: 2.8rem;
+  height: 5rem;
+}
+.level-kg .hint {
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+.level-kg .glyph {
+  font-family: "Andika", var(--font-sans);
+}
+/* Phones can't take the full size without things covering each other. */
+@media (max-width: 760px), (max-height: 500px) {
+  .level-kg .place-button strong,
+  .level-kg .house-card strong {
+    font-size: 2rem;
+  }
+  .level-kg .lesson-tag strong {
+    font-size: 2.2rem;
+  }
+  .level-kg .lesson-tag {
+    min-width: 3.4rem;
+  }
+  .level-kg .speech,
+  .level-kg .pill,
+  .level-kg .exit-sign {
+    font-size: 1.4rem;
+  }
+  .level-kg .game-pad {
+    width: 5.2rem;
+    height: 5.2rem;
+    font-size: 1rem;
+  }
+  .level-kg .lesson-badge {
+    width: 3.2rem;
+    height: 3.2rem;
+    font-size: 2rem;
+  }
+  .level-kg .sign {
+    font-size: 1.4rem;
+  }
+  .level-kg .hint {
+    font-size: 1rem;
+  }
+}
+
+/* KG: fewer things, each one bigger. */
+.level-kg .dock-button {
+  width: 6.4rem;
+  height: 6.4rem;
+  font-size: 0.95rem;
+}
+.level-kg .dock-button svg {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+.level-kg .place-button strong {
+  font-size: 3.6rem;
+}
+.level-kg .house-card strong {
+  font-size: 3.4rem;
+  line-height: 1.1;
+}
+.level-kg .house-enter {
+  padding: 0.35rem 1.25rem;
+  font-size: 1.25rem;
+}
+.level-kg .lesson-tag strong {
+  font-size: 3.5rem;
+  line-height: 1.05;
+}
+
+/* Story time */
+.story-bob {
+  animation: story-bob 1.8s ease-in-out infinite;
+}
+@keyframes story-bob {
+  25% { transform: translateY(-9px) rotate(-3deg); }
+  75% { transform: translateY(-9px) rotate(3deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-bob {
+    animation: none;
+  }
+}
+.story-board {
+  position: absolute;
+  top: 6%;
+  right: 5%;
+  display: flex;
+  min-width: 36%;
+  max-height: 88%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  border: 6px solid #ff9f3d;
+  border-radius: 32px;
+  background: #fffdf3;
+  box-shadow: 0 10px 0 #d9761a, 0 18px 30px rgb(43 35 80 / 0.25);
+  padding: 0.75rem 1.25rem;
+}
+@media (max-aspect-ratio: 9/10) {
+  .story-board {
+    top: 3%;
+    right: 50%;
+    min-width: 70%;
+    max-height: 52%;
+    margin-right: -35%;
+  }
+}
+.story-word {
+  color: #16213e;
+  font-family: "Andika", var(--font-sans);
+  font-size: min(9vh, 12vw, 5rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+}
+.story-word b {
+  color: #e5383b;
+}
+.story-caption {
+  color: #16213e;
+  font-size: clamp(1.3rem, 3.4vh, 2rem);
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+}
+.level-kg .story-caption {
+  font-family: "Andika", var(--font-sans);
+  font-size: clamp(1.5rem, 4.4vh, 2.6rem);
+  font-weight: 700;
+}
+
+/* Games */
+.arcade {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  overflow-y: auto;
+  padding: 1rem 1rem 2rem;
+  background: linear-gradient(#8fd8ff, #c9f0ff 60%, #a6e37e 60%);
+}
+.game-card {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  border: 5px solid #ff9f3d;
+  border-radius: 30px;
+  background: #fffdf3;
+  box-shadow: 0 8px 0 #d9761a;
+  padding: 1rem;
+  color: #16213e;
+  text-align: center;
+}
+.game-card:active {
+  translate: 0 5px;
+}
+.game-card strong {
+  font-size: 1.7rem;
+  line-height: 1.15;
+}
+.game-card > span {
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+.game-card small {
+  border-radius: 99px;
+  background: #1e9e5a;
+  padding: 0.1rem 0.8rem;
+  color: white;
+  font-weight: 600;
+}
+.game-stage {
+  touch-action: none;
+}
+.game-task {
+  max-width: 48rem;
+  border: 4px solid #ff9f3d;
+  border-radius: 24px;
+  background: #fffdf3;
+  box-shadow: 0 6px 0 #d9761a;
+  padding: 0.35rem 1.25rem;
+  font-size: clamp(1.3rem, 3.6vh, 2.1rem);
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  white-space: pre-wrap;
+}
+.game-pad {
+  display: flex;
+  width: 5.5rem;
+  height: 5.5rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 5px solid white;
+  border-radius: 999px;
+  background: #2f80ed;
+  box-shadow: 0 6px 0 rgb(0 0 0 / 0.35);
+  color: white;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.1;
+  touch-action: none;
+  user-select: none;
+}
+.game-pad:active {
+  translate: 0 4px;
+}
+.game-pad-act {
+  background: #ff7a1a;
+}
+.game-question {
+  position: absolute;
+  inset: auto 0.5rem 0.5rem 0.5rem;
+  z-index: 30;
+  display: flex;
+  max-width: 52rem;
+  max-height: 62%;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  overflow-y: auto;
+  margin-inline: auto;
+  padding: 0.75rem;
+  text-align: center;
+}
+.game-key {
+  display: grid;
+  width: 2.1rem;
+  height: 2.1rem;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 10px;
+  background: #16213e;
+  color: white;
+  font-family: var(--font-sans);
+  font-weight: 700;
+}
+.level-kg .game-task,
+.level-kg .game-card {
+  font-family: "Andika", var(--font-sans);
+}
+
+/* KG writing: about three times larger, held back only by the size of the screen. */
+.level-kg .story-board {
+  top: 2%;
+  right: 3%;
+  min-width: 48%;
+  max-height: 96%;
+}
+.level-kg .story-word {
+  font-size: min(21vh, 11vw, 14rem);
+  line-height: 1;
+}
+.level-kg .story-caption {
+  font-size: clamp(1.8rem, min(7vh, 5.5vw), 4.5rem);
+  line-height: 1.2;
+}
+.level-kg .game-task {
+  max-width: 96%;
+  font-size: clamp(2rem, min(8vh, 6.5vw), 5rem);
+  line-height: 1.15;
+}
+.level-kg .answer {
+  min-width: min(30vw, 44vh, 33rem);
+  min-height: min(30vw, 44vh, 33rem);
+}
+/* The question above the answers, and the one above the balloons. */
+.level-kg .stage > button,
+.level-kg .stage > p {
+  font-size: clamp(1.8rem, min(7vh, 5.5vw), 4.2rem);
+  line-height: 1.2;
+}
+.level-kg .lesson-title {
+  font-size: clamp(1.8rem, 5vw, 3.6rem);
+}
+.level-kg .lesson-badge {
+  width: 5rem;
+  height: 5rem;
+  font-size: 3.4rem;
+}
+.level-kg .lesson-tag {
+  min-width: 5.5rem;
+}
+.level-kg .game-pad {
+  width: 7rem;
+  height: 7rem;
+  font-size: 1.4rem;
+}
+.level-kg .game-pad svg {
+  width: 4rem;
+  height: 4rem;
+}
+
+/* The KG stall names are a little smaller than other signs, so they fit between the buildings. */
+.level-kg .spot-sign {
+  font-size: 1.9rem;
+}
+@media (max-width: 760px), (max-height: 500px) {
+  .level-kg .spot-sign {
+    font-size: 1.2rem;
+  }
+}
+
+/* The water lab */
+.lab-round {
+  display: flex;
+  width: 4.2rem;
+  height: 4.2rem;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid white;
+  border-radius: 999px;
+  box-shadow: 0 4px 0 rgb(43 35 80 / 0.3);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.lab-choice {
+  min-height: 3rem;
+  border: 3px solid #2a8c45;
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 4px 0 #2a8c45;
+  padding: 0.4rem 0.9rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.lab-choice:active {
+  translate: 0 3px;
+}
+.lab-choice-on {
+  background: #4cc36b;
+  color: white;
+}
+.lab-choice-main {
+  border-color: #b45309;
+  background: #ffc83d;
+  box-shadow: 0 4px 0 #b45309;
+}
+/* The buttons under an activity. They scroll sideways rather than covering the scene. */
+.mission-bar {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 30;
+  display: flex;
+  justify-content: safe center;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0.5rem 0.75rem 0.8rem;
+}
+.mission-bar .lab-choice {
+  flex-shrink: 0;
+}
+/* The main button stays in view even when the others scroll. */
+.mission-bar .lab-choice-main {
+  position: sticky;
+  right: 0;
+}
+/* Names under the things in an activity */
+.tag {
+  border: 2px solid #8a6a3a;
+  border-radius: 12px;
+  background: #fff1d2;
+  box-shadow: 0 3px 0 #8a6a3a;
+  padding: 0.1rem 0.55rem;
+  color: #432b15;
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tag-still {
+  display: block;
+  background: rgb(255 255 255 / 0.92);
+}
+@media (max-width: 760px) {
+  .tag {
+    padding: 0 0.35rem;
+    font-size: 0.72rem;
+  }
+}
+
+.lab-answer {
+  width: 100%;
+  min-height: 3.5rem;
+  border: 4px solid #0b6f5e;
+  border-radius: 20px;
+  background: white;
+  box-shadow: 0 5px 0 #0b6f5e;
+  padding: 0.5rem 1rem;
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+.lab-bar {
+  position: absolute;
+  inset: auto 0 0.5rem 0;
+  z-index: 25;
+  display: none;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0 0.5rem 0.4rem;
+}
+.lab-bar button {
+  flex-shrink: 0;
+  border: 3px solid #e7c884;
+  border-radius: 16px;
+  background: linear-gradient(#6e4a2c, #4c301b);
+  padding: 0.5rem 0.9rem;
+  color: #ffefc9;
+  font-weight: 600;
+}
+@media (max-aspect-ratio: 1/1) {
+  .lab-bar {
+    display: flex;
+  }
+}
+
+.parchment {
+  border: 6px solid #8a6038;
+  border-radius: 28px;
+  background: radial-gradient(circle at 30% 20%, #fff8e6, #f2dfb4);
+  box-shadow: 0 20px 50px rgb(0 0 0 / 0.45);
+}
+
+.door-fade {
+  position: absolute;
+  inset: 0;
+  z-index: 35;
+  background: #1a1007;
+  pointer-events: none;
+  animation: fade-out 0.9s ease-in forwards;
+}
+
+@keyframes wiggle {
+  0%, 80%, 100% { rotate: 0deg; }
+  84% { rotate: -9deg; }
+  88% { rotate: 9deg; }
+  92% { rotate: -5deg; }
+  96% { rotate: 3deg; }
+}
+@keyframes fade-out {
+  to { opacity: 0; }
+}
+
+/* Labels floating in the 3D worlds, styled as wood and parchment */
+.sign {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 3px solid #e7c884;
+  border-radius: 14px;
+  background: linear-gradient(#6e4a2c, #4c301b);
+  box-shadow: 0 5px 0 #2f1d10, 0 8px 14px rgb(20 12 6 / 0.35);
+  padding: 0.4rem 0.85rem;
+  color: #ffefc9;
+  font-family: var(--font-sans);
+  font-size: 1.1rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sign-on {
+  background: linear-gradient(#e0912a, #a85f12);
+}
+
+.house-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  border: 3px solid #e7c884;
+  border-radius: 20px;
+  background: linear-gradient(#6e4a2c, #46301b);
+  box-shadow: 0 6px 0 #2f1d10, 0 10px 20px rgb(20 12 6 / 0.4);
+  padding: 0.5rem 1rem 0.65rem;
+  color: #ffefc9;
+  font-family: var(--font-sans);
+  white-space: nowrap;
+}
+.house-card strong {
+  font-size: 1.35rem;
+}
+.house-card small {
+  font-size: 0.85rem;
+}
+.house-enter {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 99px;
+  background: #3f9c4c;
+  box-shadow: 0 3px 0 #276b32;
+  padding: 0.2rem 0.9rem;
+  color: white;
+  font-weight: 600;
+}
+
+.exit-sign {
+  border: 3px solid #d9ffd0;
+  border-radius: 12px;
+  background: #2f7d3a;
+  box-shadow: 0 4px 0 #1c4d24;
+  padding: 0.2rem 0.9rem;
+  color: white;
+  font-family: var(--font-sans);
+  font-size: 1.1rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.lesson-tag {
+  display: flex;
+  min-width: 2.9rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  border: 2px solid #8a6a3a;
+  border-radius: 12px;
+  background: #fff1d2;
+  box-shadow: 0 3px 0 #8a6a3a;
+  padding: 0.1rem 0.5rem 0.3rem;
+  color: #432b15;
+  font-family: var(--font-sans);
+  line-height: 1.15;
+}
+.lesson-tag strong {
+  font-size: 1.15rem;
+}
+.lesson-tag i {
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  background: #d8c49c;
+}
+.lesson-tag i.on {
+  background: #3f8f3a;
+}
+
+.place-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 4px solid #e7c884;
+  border-radius: 18px;
+  background: linear-gradient(#6e4a2c, #4c301b);
+  box-shadow: 0 7px 0 #2f1d10, 0 12px 20px rgb(20 12 6 / 0.35);
+  padding: 0.4rem 1.4rem;
+  color: #ffefc9;
+  white-space: nowrap;
+}
+.place-button strong {
+  font-size: 1.6rem;
+  line-height: 1.1;
+}
+.place-button small {
+  font-size: 0.95rem;
+}
+
+.speech {
+  border-radius: 22px;
+  background: white;
+  box-shadow: 0 8px 20px rgb(43 35 80 / 0.28);
+  padding: 0.65rem 1.1rem;
+  color: #2b2350;
+  font-size: 1.25rem;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: pop 220ms ease-out;
+}
+
+/* Lesson screen */
+.stage {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 32px;
+  box-shadow: 0 8px 0 rgb(0 0 0 / 0.2);
+}
+
+.glyph {
+  display: inline-block;
+  color: #3ba9ff;
+  font-weight: 700;
+  line-height: 1;
+  -webkit-text-stroke: 3px white;
+  paint-order: stroke fill;
+  text-shadow: 0 5px 0 rgb(43 35 80 / 0.35);
+}
+
+.step {
+  display: flex;
+  height: 4.5rem;
+  width: 4.5rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 4px solid white;
+  border-radius: 999px;
+  color: white;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.step-active {
+  animation: ring 1.4s ease-out infinite;
+}
+
+.answer {
+  display: grid;
+  min-width: min(26vw, 30vh, 13rem);
+  min-height: min(26vw, 22vh, 13rem);
+  place-items: center;
+  border: 6px solid white;
+  border-radius: 28px;
+  background: white;
+  box-shadow: 0 8px 0 #d9d2e6;
+  padding: 0.5rem;
+}
+.answer-picked {
+  border-color: #ffc83d;
+  transform: translateY(-6px);
+}
+.answer-right {
+  border-color: #4cc36b;
+  background: #e5f9e9;
+}
+
+.bubble {
+  display: grid;
+  width: min(17vw, 19vh, 9rem);
+  aspect-ratio: 1;
+  place-items: center;
+  border: 4px solid white;
+  border-radius: 999px;
+  background: radial-gradient(circle at 32% 28%, white, rgb(255 255 255 / 0.55) 45%, rgb(59 169 255 / 0.3));
+  box-shadow: 0 8px 16px rgb(43 35 80 / 0.18);
+}
+
+.invite {
+  animation: invite 1.1s ease-in-out infinite;
+}
+
+.confetti {
+  position: absolute;
+  top: -5%;
+  width: 12px;
+  height: 18px;
+  border-radius: 3px;
+  animation: fall linear forwards;
+}
+
+.bob {
+  animation: bob 3.6s ease-in-out infinite;
+}
+
+.story-fill {
+  animation: fill linear forwards;
+}
+
+@keyframes pop {
+  from { transform: scale(0.5); opacity: 0; }
+}
+@keyframes ring {
+  from { box-shadow: 0 0 0 0 rgb(255 255 255 / 0.95); }
+  to { box-shadow: 0 0 0 16px rgb(255 255 255 / 0); }
+}
+@keyframes invite {
+  50% { scale: 1.07; }
+}
+@keyframes fall {
+  to { translate: 0 112vh; rotate: 720deg; }
+}
+@keyframes bob {
+  50% { translate: 0 -18px; }
+}
+@keyframes fill {
+  from { width: 0; }
+  to { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bob,
+  .invite,
+  .dock-alert,
+  .step-active {
+    animation: none;
+  }
+}

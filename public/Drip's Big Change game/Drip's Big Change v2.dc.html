@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#7fd3ff;font-family:'Fredoka',system-ui,sans-serif;-webkit-user-select:none;user-select:none;} a{color:#2563d9;} a:hover{color:#1742a0;} button{font-family:inherit;cursor:pointer;touch-action:manipulation;}</style>
+</helmet>
+<div style="position:fixed;inset:0;overflow:hidden;color:#1f2a44;">
+  <div ref="{{ mountRef }}" style="position:absolute;inset:0;touch-action:none;"></div>
+
+  <div style="position:absolute;top:16px;left:16px;display:flex;flex-direction:column;gap:10px;max-width:min(400px,calc(100vw - 32px));">
+    <div style="background:#ffffff;border-radius:24px;padding:14px 20px 16px;box-shadow:0 5px 0 rgba(31,42,68,.14),0 14px 30px rgba(31,42,68,.16);">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <span style="font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#5d6886;">{{ levelTag }}</span>
+        <span style="font-size:16px;font-weight:700;color:#b7791f;background:#fff3c4;border-radius:999px;padding:2px 10px;">★ {{ starsText }}</span>
+      </div>
+      <div style="font-size:28px;font-weight:700;line-height:1.1;margin-top:4px;">{{ levelName }}</div>
+      <div style="font-size:17px;margin-top:8px;text-wrap:pretty;">{{ goalText }}</div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:6px;font-size:16px;color:#4a5573;">
+        <span>Arrive as</span>
+        <span style="font-weight:700;color:#fff;background:{{ goalColor }};border-radius:999px;padding:2px 12px;">{{ goalStateLabel }}</span>
+      </div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;">
+      <sc-for list="{{ legend }}" as="item" hint-placeholder-count="3">
+        <div style="display:flex;align-items:center;gap:7px;background:#ffffff;border-radius:999px;padding:5px 12px 5px 6px;font-size:14px;box-shadow:0 3px 0 rgba(31,42,68,.12);">
+          <span style="width:18px;height:18px;border-radius:50%;background:{{ item.color }};box-shadow:inset 0 -2px 0 rgba(0,0,0,.18);"></span>
+          <span style="font-weight:600;">{{ item.label }}</span>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="position:absolute;top:16px;right:16px;display:flex;flex-direction:column;align-items:flex-end;gap:10px;max-width:calc(100vw - 440px);">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+      <button onClick="{{ onHelp }}" style="border:none;background:#1f2a44;color:#ffffff;border-radius:14px;padding:10px 16px;font-size:16px;font-weight:700;box-shadow:0 4px 0 #0b1226;" style-active="transform:translateY(3px);box-shadow:0 1px 0 #0b1226;">How to play</button>
+      <sc-if value="{{ showHint }}" hint-placeholder-val="{{ true }}">
+        <button onClick="{{ onHint }}" style="border:none;background:#ffd23f;color:#1f2a44;border-radius:14px;padding:10px 16px;font-size:16px;font-weight:700;box-shadow:0 4px 0 #c99a00;" style-active="transform:translateY(3px);box-shadow:0 1px 0 #c99a00;">Hint</button>
+      </sc-if>
+      <button onClick="{{ onUndo }}" style="border:none;background:#9be7ff;color:#1f2a44;border-radius:14px;padding:10px 16px;font-size:16px;font-weight:600;box-shadow:0 4px 0 #4fb3d9;" style-active="transform:translateY(3px);box-shadow:0 1px 0 #4fb3d9;">Undo</button>
+      <button onClick="{{ onRestart }}" style="border:none;background:#ffb3c7;color:#1f2a44;border-radius:14px;padding:10px 16px;font-size:16px;font-weight:600;box-shadow:0 4px 0 #e07a96;" style-active="transform:translateY(3px);box-shadow:0 1px 0 #e07a96;">Restart</button>
+      <button onClick="{{ onView }}" style="border:none;background:#d6c8ff;color:#1f2a44;border-radius:14px;padding:10px 16px;font-size:16px;font-weight:600;box-shadow:0 4px 0 #9d86e8;" style-active="transform:translateY(3px);box-shadow:0 1px 0 #9d86e8;">Reset view</button>
+      <button onClick="{{ onSound }}" style="border:none;background:#b8f2c9;color:#1f2a44;border-radius:14px;padding:10px 16px;font-size:16px;font-weight:600;box-shadow:0 4px 0 #6cc98a;" style-active="transform:translateY(3px);box-shadow:0 1px 0 #6cc98a;">{{ soundLabel }}</button>
+      <button onClick="{{ onMusic }}" style="border:none;background:#ffd6a5;color:#1f2a44;border-radius:14px;padding:10px 16px;font-size:16px;font-weight:600;box-shadow:0 4px 0 #e0a35e;" style-active="transform:translateY(3px);box-shadow:0 1px 0 #e0a35e;">{{ musicLabel }}</button>
+    </div>
+    <div style="display:flex;gap:6px;background:#ffffff;border-radius:999px;padding:6px;box-shadow:0 4px 0 rgba(31,42,68,.12);">
+      <sc-for list="{{ levelDots }}" as="d" hint-placeholder-count="6">
+        <button onClick="{{ d.onClick }}" title="{{ d.title }}" style="width:34px;height:34px;border-radius:50%;border:{{ d.border }};background:{{ d.bg }};color:{{ d.fg }};font-size:15px;font-weight:700;padding:0;">{{ d.n }}</button>
+      </sc-for>
+    </div>
+  </div>
+
+  <sc-if value="{{ showPV }}" hint-placeholder-val="{{ true }}">
+    <div style="position:absolute;left:16px;bottom:16px;width:252px;background:#ffffff;border-radius:24px;padding:14px 16px 16px;box-shadow:0 5px 0 rgba(31,42,68,.14),0 14px 30px rgba(31,42,68,.16);">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <span style="font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#5d6886;">Inside Drip</span>
+        <span style="font-weight:700;font-size:15px;color:#fff;background:{{ stColor }};border-radius:999px;padding:2px 12px;">{{ stLabel }}</span>
+      </div>
+      <canvas ref="{{ pvRef }}" style="display:block;width:220px;height:120px;margin-top:10px;border-radius:14px;background:#eef6ff;"></canvas>
+      <div style="font-size:14px;line-height:1.35;margin-top:10px;color:#3c4766;text-wrap:pretty;">{{ stDesc }}</div>
+    </div>
+  </sc-if>
+
+  <div style="position:absolute;left:50%;bottom:24px;transform:translateX(-50%);width:min(460px,calc(100vw - 32px));pointer-events:none;opacity:{{ msgOpacity }};transition:opacity .25s;">
+    <div style="background:#1f2a44;color:#ffffff;border-radius:20px;padding:14px 20px;box-shadow:0 10px 30px rgba(31,42,68,.3);">
+      <div style="font-size:22px;font-weight:700;">{{ msgTitle }}</div>
+      <div style="font-size:17px;line-height:1.35;margin-top:2px;color:#dfe6f5;text-wrap:pretty;">{{ msg }}</div>
+    </div>
+  </div>
+
+  <div style="position:absolute;right:20px;bottom:20px;display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,64px);gap:8px;">
+    <span></span>
+    <button onClick="{{ up }}" aria-label="Up" style="border:none;background:#ffffff;color:#1f2a44;border-radius:18px;font-size:24px;box-shadow:0 5px 0 rgba(31,42,68,.22);" style-active="transform:translateY(4px);box-shadow:0 1px 0 rgba(31,42,68,.22);">▲</button>
+    <span></span>
+    <button onClick="{{ left }}" aria-label="Left" style="border:none;background:#ffffff;color:#1f2a44;border-radius:18px;font-size:24px;box-shadow:0 5px 0 rgba(31,42,68,.22);" style-active="transform:translateY(4px);box-shadow:0 1px 0 rgba(31,42,68,.22);">◀</button>
+    <button onClick="{{ down }}" aria-label="Down" style="border:none;background:#ffffff;color:#1f2a44;border-radius:18px;font-size:24px;box-shadow:0 5px 0 rgba(31,42,68,.22);" style-active="transform:translateY(4px);box-shadow:0 1px 0 rgba(31,42,68,.22);">▼</button>
+    <button onClick="{{ right }}" aria-label="Right" style="border:none;background:#ffffff;color:#1f2a44;border-radius:18px;font-size:24px;box-shadow:0 5px 0 rgba(31,42,68,.22);" style-active="transform:translateY(4px);box-shadow:0 1px 0 rgba(31,42,68,.22);">▶</button>
+  </div>
+
+  <sc-if value="{{ isChange }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;inset:0;background:rgba(20,24,60,.45);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:20px;">
+      <div style="background:#ffffff;border-radius:34px;padding:clamp(16px,3.5vh,30px) 34px clamp(18px,3.5vh,32px);max-width:860px;width:100%;max-height:calc(100vh - 40px);overflow:auto;box-sizing:border-box;border:6px solid {{ chColor }};box-shadow:0 8px 0 rgba(31,42,68,.18),0 40px 80px rgba(20,24,60,.35);">
+        <div style="font-size:16px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#5d6886;">What just happened?</div>
+        <div style="font-size:clamp(38px,8vh,64px);font-weight:700;line-height:1;margin-top:6px;color:{{ chColor }};">{{ chName }}</div>
+        <div style="display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap;">
+          <span style="font-size:22px;font-weight:700;color:#fff;background:{{ chFromColor }};border-radius:999px;padding:6px 18px;">{{ chFrom }}</span>
+          <span style="font-size:30px;font-weight:700;color:#1f2a44;">→</span>
+          <span style="font-size:22px;font-weight:700;color:#fff;background:{{ chToColor }};border-radius:999px;padding:6px 18px;">{{ chTo }}</span>
+          <span style="font-size:18px;font-weight:600;color:{{ chColor }};margin-left:6px;">{{ chTemp }}</span>
+        </div>
+        <div style="display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:26px;margin-top:clamp(10px,2.5vh,20px);align-items:start;">
+          <canvas ref="{{ cvRef }}" style="display:block;width:100%;max-width:min(380px,58vh);aspect-ratio:380/240;border-radius:20px;background:#f3f7ff;"></canvas>
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div style="font-size:22px;line-height:1.45;color:#2a3352;text-wrap:pretty;">{{ chText }}</div>
+            <div style="background:#fff6d6;border-radius:18px;padding:12px 16px;">
+              <div style="font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#b7791f;">In real life</div>
+              <div style="font-size:19px;line-height:1.4;margin-top:2px;color:#4a3a12;">{{ chEx }}</div>
+            </div>
+          </div>
+        </div>
+        <button onClick="{{ onGotIt }}" style="margin-top:clamp(12px,3vh,24px);border:none;background:#22c55e;color:#fff;border-radius:20px;padding:14px 40px;font-size:26px;font-weight:700;box-shadow:0 6px 0 #15803d;" style-active="transform:translateY(5px);box-shadow:0 1px 0 #15803d;">Got it!</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isTitle }}" hint-placeholder-val="{{ true }}">
+    <div style="position:absolute;inset:0;background:rgba(20,24,60,.3);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:20px;">
+      <div style="background:#ffffff;border-radius:34px;padding:34px 38px;max-width:640px;width:100%;box-shadow:0 8px 0 rgba(31,42,68,.16),0 30px 60px rgba(20,24,60,.3);">
+        <div style="font-size:15px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#5d6886;">A states-of-matter adventure</div>
+        <div style="font-size:58px;font-weight:700;line-height:1;margin-top:6px;color:#2563d9;">Drip's Big Change</div>
+        <div style="font-size:20px;line-height:1.4;margin-top:14px;color:#3c4766;text-wrap:pretty;">Drip can be ice, water or steam! Explore six islands, find the hot and cold pads, and work out how to change Drip to solve each puzzle.</div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:20px;">
+          <div style="background:#dff5ff;border-radius:20px;padding:14px;">
+            <div style="font-weight:700;font-size:22px;color:#1d7fb8;">Ice</div>
+            <div style="font-size:15px;color:#3c4766;margin-top:2px;">Solid. Strong — pushes crates and presses buttons.</div>
+          </div>
+          <div style="background:#dde8ff;border-radius:20px;padding:14px;">
+            <div style="font-weight:700;font-size:22px;color:#2563d9;">Water</div>
+            <div style="font-size:15px;color:#3c4766;margin-top:2px;">Liquid. Flows through pipes.</div>
+          </div>
+          <div style="background:#efe8ff;border-radius:20px;padding:14px;">
+            <div style="font-weight:700;font-size:22px;color:#7c4ddb;">Steam</div>
+            <div style="font-size:15px;color:#3c4766;margin-top:2px;">Gas. Light — floats over gaps.</div>
+          </div>
+        </div>
+        <div style="font-size:16px;color:#5d6886;margin-top:16px;">Move: arrow keys, WASD or the buttons. Drag to spin the island, scroll to zoom.</div>
+        <div style="display:flex;gap:12px;margin-top:20px;flex-wrap:wrap;">
+          <button onClick="{{ onPlay }}" style="border:none;background:#ff7a3d;color:#fff;border-radius:20px;padding:14px 40px;font-size:26px;font-weight:700;box-shadow:0 6px 0 #c4501b;" style-active="transform:translateY(5px);box-shadow:0 1px 0 #c4501b;">Play</button>
+          <button onClick="{{ onHelp }}" style="border:none;background:#eef1f6;color:#1f2a44;border-radius:20px;padding:14px 28px;font-size:22px;font-weight:600;box-shadow:0 6px 0 rgba(31,42,68,.2);" style-active="transform:translateY(5px);box-shadow:0 1px 0 rgba(31,42,68,.2);">How to play</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isHelp }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;inset:0;background:rgba(20,24,60,.4);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:20px;">
+      <div style="background:#ffffff;border-radius:34px;padding:28px 32px;max-width:900px;width:100%;max-height:calc(100vh - 40px);overflow:auto;box-sizing:border-box;box-shadow:0 8px 0 rgba(31,42,68,.16),0 30px 60px rgba(20,24,60,.3);">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+          <div style="font-size:44px;font-weight:700;line-height:1;color:#2563d9;">How to play</div>
+          <button onClick="{{ onCloseHelp }}" aria-label="Close" style="border:none;background:#eef1f6;color:#1f2a44;border-radius:50%;width:48px;height:48px;font-size:24px;font-weight:700;box-shadow:0 4px 0 rgba(31,42,68,.2);" style-active="transform:translateY(3px);box-shadow:0 1px 0 rgba(31,42,68,.2);">✕</button>
+        </div>
+        <div style="font-size:20px;line-height:1.4;margin-top:10px;color:#3c4766;text-wrap:pretty;">Help Drip reach the goal on each island. Change Drip into ice, water or steam to get past things in the way!</div>
+
+        <div style="font-size:14px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#5d6886;margin-top:20px;">1 · Move</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:8px;">
+          <div style="background:#f3f6fb;border-radius:18px;padding:12px 16px;display:flex;align-items:center;gap:12px;">
+            <span style="display:grid;grid-template-columns:repeat(3,26px);gap:3px;font-size:12px;font-weight:700;text-align:center;"><span></span><span style="background:#fff;border-radius:6px;box-shadow:0 2px 0 rgba(31,42,68,.2);padding:3px 0;">▲</span><span></span><span style="background:#fff;border-radius:6px;box-shadow:0 2px 0 rgba(31,42,68,.2);padding:3px 0;">◀</span><span style="background:#fff;border-radius:6px;box-shadow:0 2px 0 rgba(31,42,68,.2);padding:3px 0;">▼</span><span style="background:#fff;border-radius:6px;box-shadow:0 2px 0 rgba(31,42,68,.2);padding:3px 0;">▶</span></span>
+            <span style="font-size:17px;">Arrow keys, WASD or the buttons</span>
+          </div>
+          <div style="background:#f3f6fb;border-radius:18px;padding:12px 16px;font-size:17px;"><b>Drag</b> to spin the island. <b>Scroll</b> to zoom.</div>
+          <div style="background:#f3f6fb;border-radius:18px;padding:12px 16px;font-size:17px;"><b>Z</b> = undo a step. <b>R</b> = start the island again.</div>
+        </div>
+
+        <div style="font-size:14px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#5d6886;margin-top:20px;">2 · Change Drip</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:8px;">
+          <div style="background:#fff0ea;border-radius:18px;padding:12px 16px;display:flex;gap:10px;align-items:flex-start;"><span style="flex:none;width:26px;height:26px;border-radius:50%;background:#ff6a3d;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);"></span><span style="font-size:16px;line-height:1.35;"><b>Hot pad</b><br>Warms Drip up: ice → water → steam</span></div>
+          <div style="background:#e6f7ff;border-radius:18px;padding:12px 16px;display:flex;gap:10px;align-items:flex-start;"><span style="flex:none;width:26px;height:26px;border-radius:50%;background:#3ec5ff;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);"></span><span style="font-size:16px;line-height:1.35;"><b>Cold pad</b><br>Cools Drip down: steam → water → ice</span></div>
+          <div style="background:#f5ecff;border-radius:18px;padding:12px 16px;display:flex;gap:10px;align-items:flex-start;"><span style="flex:none;width:26px;height:26px;border-radius:50%;background:#a855f7;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);"></span><span style="font-size:16px;line-height:1.35;"><b>Super-hot lamp</b><br>Ice jumps straight to steam</span></div>
+          <div style="background:#ecfbff;border-radius:18px;padding:12px 16px;display:flex;gap:10px;align-items:flex-start;"><span style="flex:none;width:26px;height:26px;border-radius:50%;background:#9ff0ff;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);"></span><span style="font-size:16px;line-height:1.35;"><b>Frost pad</b><br>Steam jumps straight to ice</span></div>
+        </div>
+        <div style="font-size:15px;color:#5d6886;margin-top:6px;">Step off a pad and back on to change again.</div>
+
+        <div style="font-size:14px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#5d6886;margin-top:20px;">3 · Use Drip's powers</div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px;">
+          <div style="background:#dff5ff;border-radius:18px;padding:12px 16px;"><div style="font-weight:700;font-size:20px;color:#1d7fb8;">Ice</div><div style="font-size:16px;line-height:1.35;margin-top:2px;">Pushes crates. Presses yellow buttons to open doors.</div></div>
+          <div style="background:#dde8ff;border-radius:18px;padding:12px 16px;"><div style="font-weight:700;font-size:20px;color:#2563d9;">Water</div><div style="font-size:16px;line-height:1.35;margin-top:2px;">Flows through green pipes. Waters flowers.</div></div>
+          <div style="background:#efe8ff;border-radius:18px;padding:12px 16px;"><div style="font-weight:700;font-size:20px;color:#7c4ddb;">Steam</div><div style="font-size:16px;line-height:1.35;margin-top:2px;">Floats over gaps in the island. Fills balloons.</div></div>
+        </div>
+
+        <div style="font-size:14px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#5d6886;margin-top:20px;">4 · Things on the island</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
+          <span style="display:flex;align-items:center;gap:8px;background:#f3f6fb;border-radius:999px;padding:6px 14px 6px 8px;font-size:16px;"><span style="width:20px;height:20px;border-radius:6px;background:#e8954a;"></span><b>Crate</b> push it, or into a gap to make a bridge</span>
+          <span style="display:flex;align-items:center;gap:8px;background:#f3f6fb;border-radius:999px;padding:6px 14px 6px 8px;font-size:16px;"><span style="width:20px;height:20px;border-radius:50%;background:#ffd23f;"></span><b>Button</b> + <span style="width:20px;height:20px;border-radius:6px;background:#ff4d8d;"></span><b>Door</b> something solid opens it</span>
+          <span style="display:flex;align-items:center;gap:8px;background:#f3f6fb;border-radius:999px;padding:6px 14px 6px 8px;font-size:16px;"><span style="width:20px;height:20px;border-radius:50%;background:#ffd23f;color:#b7791f;font-size:13px;display:grid;place-items:center;font-weight:700;">★</span><b>Stars</b> bonus — find them all!</span>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:14px;margin-top:22px;flex-wrap:wrap;">
+          <button onClick="{{ onCloseHelp }}" style="border:none;background:#22c55e;color:#fff;border-radius:20px;padding:12px 34px;font-size:24px;font-weight:700;box-shadow:0 6px 0 #15803d;" style-active="transform:translateY(5px);box-shadow:0 1px 0 #15803d;">Got it!</button>
+          <span style="font-size:16px;color:#5d6886;">Stuck on an island? Press the yellow <b>Hint</b> button.</span>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isIntro }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;inset:0;background:rgba(20,24,60,.28);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;padding:20px;">
+      <div style="background:#ffffff;border-radius:34px;padding:30px 34px;max-width:560px;width:100%;box-shadow:0 8px 0 rgba(31,42,68,.16),0 30px 60px rgba(20,24,60,.3);">
+        <div style="font-size:15px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#5d6886;">{{ levelTag }}</div>
+        <div style="font-size:44px;font-weight:700;line-height:1.05;margin-top:4px;">{{ levelName }}</div>
+        <div style="font-size:21px;line-height:1.45;margin-top:12px;color:#3c4766;text-wrap:pretty;">{{ introText }}</div>
+        <div style="font-size:16px;color:#5d6886;margin-top:10px;">Stuck? Press Hint. Find the ★ stars too!</div>
+        <button onClick="{{ onGo }}" style="margin-top:22px;border:none;background:#ff7a3d;color:#fff;border-radius:20px;padding:12px 34px;font-size:24px;font-weight:700;box-shadow:0 6px 0 #c4501b;" style-active="transform:translateY(5px);box-shadow:0 1px 0 #c4501b;">Let's go</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isWin }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;inset:0;background:rgba(20,24,60,.28);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;padding:20px;">
+      <div style="background:#ffffff;border-radius:34px;padding:30px 34px;max-width:560px;width:100%;box-shadow:0 8px 0 rgba(31,42,68,.16),0 30px 60px rgba(20,24,60,.3);">
+        <div style="font-size:15px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#16a34a;">{{ movesText }}</div>
+        <div style="font-size:44px;font-weight:700;line-height:1.05;margin-top:4px;">Island solved!</div>
+        <div style="display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap;">
+          <span style="background:#1f2a44;color:#fff;border-radius:12px;padding:6px 14px;font-size:19px;font-weight:600;">{{ conceptName }}</span>
+          <span style="background:#fff3c4;color:#b7791f;border-radius:12px;padding:6px 14px;font-size:19px;font-weight:700;">★ {{ starsText }}</span>
+        </div>
+        <div style="font-size:20px;line-height:1.45;margin-top:14px;color:#3c4766;text-wrap:pretty;">{{ factText }}</div>
+        <div style="display:flex;gap:10px;margin-top:22px;flex-wrap:wrap;">
+          <button onClick="{{ onNext }}" style="border:none;background:#ff7a3d;color:#fff;border-radius:20px;padding:12px 30px;font-size:22px;font-weight:700;box-shadow:0 6px 0 #c4501b;" style-active="transform:translateY(5px);box-shadow:0 1px 0 #c4501b;">Next island</button>
+          <button onClick="{{ onReplay }}" style="border:none;background:#eef1f6;color:#1f2a44;border-radius:20px;padding:12px 22px;font-size:20px;font-weight:600;box-shadow:0 5px 0 rgba(31,42,68,.18);" style-active="transform:translateY(4px);box-shadow:0 1px 0 rgba(31,42,68,.18);">Play again</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isDone }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;inset:0;background:rgba(20,24,60,.32);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:20px;">
+      <div style="background:#ffffff;border-radius:34px;padding:30px 34px;max-width:600px;width:100%;box-shadow:0 8px 0 rgba(31,42,68,.16),0 30px 60px rgba(20,24,60,.3);">
+        <div style="font-size:15px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#16a34a;">All six islands solved</div>
+        <div style="font-size:44px;font-weight:700;line-height:1.05;margin-top:4px;">You changed matter every way!</div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:18px;">
+          <sc-for list="{{ summary }}" as="s" hint-placeholder-count="6">
+            <div style="background:#eef6ff;border-radius:16px;padding:10px 14px;">
+              <div style="font-weight:700;font-size:20px;">{{ s.name }}</div>
+              <div style="font-size:16px;color:#4a5573;">{{ s.change }}</div>
+            </div>
+          </sc-for>
+        </div>
+        <button onClick="{{ onAgain }}" style="margin-top:22px;border:none;background:#ff7a3d;color:#fff;border-radius:20px;padding:12px 30px;font-size:22px;font-weight:700;box-shadow:0 6px 0 #c4501b;" style-active="transform:translateY(5px);box-shadow:0 1px 0 #c4501b;">Play from the start</button>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;startLevel&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:1,&quot;min&quot;:1,&quot;max&quot;:6,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Classroom&quot;},&quot;changeModal&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;every&quot;,&quot;first&quot;],&quot;default&quot;:&quot;every&quot;,&quot;tsType&quot;:&quot;'every' | 'first'&quot;,&quot;section&quot;:&quot;Classroom&quot;},&quot;hints&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Classroom&quot;},&quot;particleView&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Classroom&quot;}}">
+class Component extends DCLogic {
+  state = { overlay: 'title', level: 0, st: 'solid', msg: '', msgTitle: '', msgOn: false, moves: 0, muted: false, music: false, done: [], stars: 0, starsTotal: 0, ch: 'melt', hintI: 0 };
+  mountRef = React.createRef(); pvRef = React.createRef(); cvRef = React.createRef();
+
+  ST = {
+    solid: { label: 'SOLID', name: 'ICE', color: '#1d8fd1', pv: '#7fd6ff', temp: 0.16, desc: 'Tiny bits packed tight in rows, just wiggling. Ice keeps its shape. It is strong!' },
+    liquid: { label: 'LIQUID', name: 'WATER', color: '#2563d9', pv: '#3a8cf0', temp: 0.5, desc: 'Tiny bits close together, sliding past each other. Water flows and fits through pipes.' },
+    gas: { label: 'GAS', name: 'STEAM', color: '#7c4ddb', pv: '#b59cff', temp: 0.88, desc: 'Tiny bits far apart, zooming everywhere. Steam is so light it floats!' }
+  };
+  CH = {
+    melt: { name: 'Melting!', from: 'solid', to: 'liquid', color: '#f26419', hot: true, text: 'The hot pad warmed Drip up. Heat made Drip\'s tiny bits wiggle faster and faster, until they broke out of their rows. Now they slide around — Drip melted from ice into water!', ex: 'An ice lolly melting on a sunny day.' },
+    evap: { name: 'Evaporation!', from: 'liquid', to: 'gas', color: '#e0457b', hot: true, text: 'Even more heat! Drip\'s tiny bits zoomed so fast that they flew apart into the air. Drip evaporated from water into steam, which is a gas.', ex: 'Steam rising from a hot pot, or a puddle drying in the sun.' },
+    freeze: { name: 'Freezing!', from: 'liquid', to: 'solid', color: '#0ea5e9', hot: false, text: 'The cold pad took heat away. Drip\'s tiny bits slowed down and locked together in rows. Drip froze from water into hard ice!', ex: 'Water turning into ice cubes in the freezer.' },
+    cond: { name: 'Condensation!', from: 'gas', to: 'liquid', color: '#2563d9', hot: false, text: 'The cold pad cooled the steam. Its tiny bits slowed down and huddled together into drops. Drip condensed from steam back into water!', ex: 'Little drops on the outside of a cold glass of juice.' },
+    subl: { name: 'Sublimation!', from: 'solid', to: 'gas', color: '#9333ea', hot: true, text: 'The super lamp was SO hot that Drip skipped being water! The tiny bits jumped straight from ice into gas.', ex: 'Dry ice making spooky fog at a party.' },
+    depo: { name: 'Deposition!', from: 'gas', to: 'solid', color: '#0891b2', hot: false, text: 'The frost pad was SO cold that the steam turned straight into ice — no water in between!', ex: 'Frost appearing on a window on a winter morning.' }
+  };
+  FX = { H: { solid: ['liquid', 'melt'], liquid: ['gas', 'evap'] }, C: { gas: ['liquid', 'cond'], liquid: ['solid', 'freeze'] }, X: { solid: ['gas', 'subl'], liquid: ['gas', 'evap'] }, F: { gas: ['solid', 'depo'], liquid: ['solid', 'freeze'] } };
+  GOALS = { plant: 'Water the thirsty flower.', glass: 'Put an ice cube in the lemonade.', balloon: 'Fill the hot-air balloon so it can fly.' };
+  LEG = { H: ['#ff6a3d', 'Hot pad'], C: ['#3ec5ff', 'Cold pad'], X: ['#a855f7', 'Super-hot lamp'], F: ['#9ff0ff', 'Frost pad'], P: ['#36d399', 'Pipe'], O: ['#ffd23f', 'Button'], D: ['#ff4d8d', 'Door'], B: ['#e8954a', 'Crate'], ' ': ['#1aa7c9', 'Gap'] };
+  THEMES = [
+    { sky: ['#6cc8ff', '#fff3cf'], sea: '#2fc1e0', grass: '#6fd65a', dirt: '#a8693f', fa: '#fff6dc', fb: '#ffe5a0', wall: '#4cbf63', top: '#8ae27a', decor: 'tree', leaf: ['#4cbf63', '#7ed957', '#2fa84f'] },
+    { sky: ['#8fb9ff', '#f4ecff'], sea: '#3a9ae8', grass: '#eef8ff', dirt: '#7c8cc4', fa: '#e6f5ff', fb: '#c9e7ff', wall: '#7aa8ff', top: '#ffffff', decor: 'pine', leaf: ['#3fa86b', '#2e8c5a', '#4cbf7a'] },
+    { sky: ['#4fc4ff', '#ffe2c0'], sea: '#14c4cf', grass: '#ffd98a', dirt: '#c98a52', fa: '#fff2cc', fb: '#ffe0a3', wall: '#ff8a5c', top: '#ffc19c', decor: 'palm', leaf: ['#3cc26a', '#2fae5a', '#5cd67a'] },
+    { sky: ['#b99bff', '#ffd6ec'], sea: '#4cc9f0', grass: '#97e36b', dirt: '#8a5a9c', fa: '#ffe6f3', fb: '#ffcbe5', wall: '#a07cff', top: '#d6c4ff', decor: 'lolly', leaf: ['#ff6b9a', '#ffd23f', '#4cc9f0'] },
+    { sky: ['#ff9a7a', '#ffe4a8'], sea: '#22b5c6', grass: '#f2c46d', dirt: '#a8553a', fa: '#fff1d6', fb: '#ffd8a0', wall: '#e8754a', top: '#f9a66f', decor: 'cactus', leaf: ['#3fae5a', '#52c06a', '#2f9a4c'] },
+    { sky: ['#3b3f9a', '#b48bf0'], sea: '#3b5bdb', grass: '#5ad6a0', dirt: '#3f3775', fa: '#eef0ff', fb: '#d3d9ff', wall: '#5b63e0', top: '#8b93ff', decor: 'crystal', leaf: ['#7af0ff', '#c69bff', '#ff9bd6'] }
+  ];
+  LV = [
+    { name: 'The Thirsty Flower', concept: 'Melting', start: 'solid', goal: 'liquid', kind: 'plant',
+      intro: 'Oh no — the flower is thirsty! But Drip is a frozen ice cube right now. Explore the maze and find a way to help.',
+      hints: ['Ice can\'t water a flower. What could turn ice into water?', 'Look for the orange hot pad. It is hidden deep in the maze!'],
+      fact: 'Heat makes the tiny bits in a solid wiggle faster until they slide apart. That is melting: solid → liquid.',
+      map: ['#############', '#S..#...*...#', '#.#.#.#####.#', '#.#...#...#.#', '#.#####.#.#.#', '#*..#...#H#.#', '###.#.###.#.#', '#.....#...#G#', '#############'] },
+    { name: 'The Frozen Door', concept: 'Freezing', start: 'liquid', goal: 'liquid', kind: 'plant',
+      intro: 'A snowy island! The flower is behind a locked door. Something must press the yellow button… but water is too soft to push crates.',
+      hints: ['Only water can squeeze through the pipe.', 'A cold pad turns water into strong ice.', 'Move the lower crate out of the way first!', 'Ice can open the door, but the flower needs water.'],
+      fact: 'Taking heat away makes tiny bits slow down and lock together. That is freezing: liquid → solid.',
+      map: ['#############', '#S..#.......#', '#...P...B...#', '#*..#.C.B...#', '#####...O...#', '##########D##', '#G...H.....*#', '#############'] },
+    { name: 'Over the Sea', concept: 'Evaporation & Condensation', start: 'liquid', goal: 'liquid', kind: 'plant',
+      intro: 'Gaps everywhere! Water would splash right into the sea. How could Drip get across?',
+      hints: ['Gas is very light. It floats over gaps!', 'Pipes only let water through — cool down first.', 'Heat makes water evaporate. Cold makes steam condense.'],
+      fact: 'Heat turns water into a gas (evaporation). Cooling turns the gas back into water drops (condensation).',
+      map: ['##############', '#S.....#.....#', '#.###.H#.C.P.#', '#.#*#..  ..#.#', '#.#.#..  ..#.#', '#...###  ###.#', '#####.....H..#', '#G..C  ......#', '##############'] },
+    { name: 'Pipe Puzzle', concept: 'Liquids flow', start: 'solid', goal: 'solid', kind: 'glass',
+      intro: 'The lemonade needs an ice cube! But the way is full of pipes and a locked door.',
+      hints: ['Melt to flow through a pipe. Freeze to push a crate.', 'Push the crate onto the yellow button.', 'There is a cold pad near the lemonade.'],
+      fact: 'Liquids have no shape of their own. They flow and fill whatever they are in — like a pipe or a cup.',
+      map: ['##############', '#S..#.....#..#', '#.H.P.B.C.#*.#', '#...#.....D..#', '######.O..#H.#', '#.....#####P##', '#.G.C.......*#', '##############'] },
+    { name: 'Balloon Ride', concept: 'Gases spread out', start: 'liquid', goal: 'gas', kind: 'balloon',
+      intro: 'The balloon is right there… but it needs hot steam to fill it up. Can you build a bridge to the hot pads?',
+      hints: ['Crates can fill holes to make a bridge.', 'Push the far crate first!', 'Two hot pads in a row: ice → water → steam!'],
+      fact: 'Gas spreads out to fill all the space it can. Hot gas fills a balloon and makes it rise!',
+      map: ['##############', '#S.#.....#*..#', '#..P.B.B.  HH#', '#..#.C...#.. #', '#*.#######.. #', '#..#######   #', '#G           #', '##############'] },
+    { name: 'Dry Ice Lab', concept: 'Sublimation & Deposition', start: 'solid', goal: 'solid', kind: 'glass',
+      intro: 'A night-time science lab with a super-hot purple lamp and a super-cold frost pad. Get an ice cube to the lemonade!',
+      hints: ['The purple lamp turns ice straight into gas!', 'The frost pad turns gas straight into ice.', 'Water fits the pipe, but the lemonade needs ice.'],
+      fact: 'Sublimation: solid → gas with no liquid in between. Deposition: gas → solid, like frost.',
+      map: ['###############', '#S..  .F.#*.H.#', '#.X.  .B.#.##P#', '#...  ...D.#.G#', '#*..  .O.#.#C.#', '###############'] }
+  ];
+
+  componentDidMount() {
+    let done = []; try { done = JSON.parse(localStorage.getItem('drip2-progress') || '[]'); } catch (e) {}
+    this.setState({ done });
+    this.tweens = []; this.anims = []; this.parts = []; this.eyes = []; this.skyAnims = [];
+    this.az = this.tAz = 0; this.el = this.tEl = 1.02; this.zoom = this.tZoom = 1;
+    this.look = { x: 0, z: 0 }; this.tLook = { x: 0, z: 0 };
+    this.loadLevel(Math.max(0, Math.min(this.LV.length - 1, (this.props.startLevel ?? 1) - 1)));
+    this.onKey = (e) => {
+      const k = e.key, o = this.state.overlay;
+      const m = { ArrowUp: [0, -1], w: [0, -1], W: [0, -1], ArrowDown: [0, 1], s: [0, 1], S: [0, 1], ArrowLeft: [-1, 0], a: [-1, 0], A: [-1, 0], ArrowRight: [1, 0], d: [1, 0], D: [1, 0] }[k];
+      if (m) { e.preventDefault(); this.tryMove(m[0], m[1]); }
+      else if (k === 'z' || k === 'Z' || k === 'Backspace') this.undo();
+      else if (k === 'r' || k === 'R') this.restart();
+      else if (k === 'Enter' || k === ' ') {
+        e.preventDefault();
+        if (o === 'help') this.setState({ overlay: this.prevOverlay ?? null }); else if (o === 'title') this.play(); else if (o === 'intro') this.setState({ overlay: null }); else if (o === 'change') this.gotIt(); else if (o === 'win') this.next();
+      }
+    };
+    window.addEventListener('keydown', this.onKey);
+    import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js').then((T) => { this.T = T; this.initThree(); this.loadLevel(this.g.li); });
+  }
+  componentWillUnmount() {
+    cancelAnimationFrame(this.raf); clearInterval(this.musicT);
+    window.removeEventListener('keydown', this.onKey);
+    this.ro && this.ro.disconnect(); this.renderer && this.renderer.dispose();
+    try { this._ac && this._ac.close(); } catch (e) {}
+  }
+
+  // ---------- sound ----------
+  ac() {
+    if (!this._ac) {
+      try {
+        const a = (this._ac = new (window.AudioContext || window.webkitAudioContext)());
+        this.master = a.createGain(); this.master.gain.value = 0.8; this.master.connect(a.destination);
+        const b = a.createBuffer(1, a.sampleRate * 2, a.sampleRate), d = b.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        this.nbuf = b;
+      } catch (e) { return null; }
+    }
+    if (this._ac.state === 'suspended') this._ac.resume();
+    return this._ac;
+  }
+  tone(f1, f2, dur, type, vol, delay) {
+    if (this.state.muted) return; const a = this.ac(); if (!a) return;
+    const n = a.currentTime + (delay || 0), o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f1, n); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), n + dur);
+    g.gain.setValueAtTime(0.0001, n); g.gain.exponentialRampToValueAtTime(vol || 0.1, n + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, n + dur);
+    o.connect(g); g.connect(this.master); o.start(n); o.stop(n + dur + 0.05);
+  }
+  noise(dur, ft, f1, f2, vol, delay, q) {
+    if (this.state.muted) return; const a = this.ac(); if (!a) return;
+    const n = a.currentTime + (delay || 0), s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    s.buffer = this.nbuf; s.loop = true; f.type = ft; f.Q.value = q || 1;
+    f.frequency.setValueAtTime(f1, n); f.frequency.exponentialRampToValueAtTime(Math.max(20, f2), n + dur);
+    g.gain.setValueAtTime(0.0001, n); g.gain.exponentialRampToValueAtTime(vol || 0.1, n + Math.min(0.08, dur / 3)); g.gain.exponentialRampToValueAtTime(0.0001, n + dur);
+    s.connect(f); f.connect(g); g.connect(this.master); s.start(n, Math.random()); s.stop(n + dur + 0.05);
+  }
+  sfx(name) {
+    const R = Math.random, t = this.tone.bind(this), nz = this.noise.bind(this);
+    switch (name) {
+      case 'step_solid': t(1500, 1250, 0.06, 'triangle', 0.05); t(2400, 2200, 0.05, 'sine', 0.03, 0.02); nz(0.08, 'highpass', 3000, 2000, 0.02); break;
+      case 'step_liquid': t(260, 560, 0.1, 'sine', 0.13); t(520, 900, 0.06, 'sine', 0.04, 0.05); break;
+      case 'step_gas': nz(0.3, 'bandpass', 500, 1400, 0.07, 0, 0.8); break;
+      case 'bump': t(260, 120, 0.2, 'sine', 0.12); nz(0.06, 'lowpass', 500, 200, 0.06); break;
+      case 'push': nz(0.22, 'lowpass', 700, 250, 0.14); t(95, 70, 0.16, 'triangle', 0.08); break;
+      case 'splash': t(190, 50, 0.45, 'sine', 0.2); nz(0.5, 'lowpass', 1500, 200, 0.16); for (let i = 0; i < 4; i++) t(900 + R() * 700, 500, 0.08, 'sine', 0.05, 0.15 + i * 0.07); break;
+      case 'click': t(1100, 800, 0.04, 'square', 0.04); break;
+      case 'door': nz(0.8, 'lowpass', 300, 100, 0.14); t(523, 523, 0.18, 'triangle', 0.08, 0.35); t(784, 784, 0.3, 'triangle', 0.08, 0.5); break;
+      case 'melt':
+        nz(1.5, 'highpass', 2500, 5000, 0.035);
+        for (let i = 0; i < 8; i++) t(1300 + R() * 700, 450, 0.09, 'sine', 0.08, 0.12 + i * 0.16 + R() * 0.05);
+        t(200, 520, 0.2, 'sine', 0.16, 1.5); break;
+      case 'evap':
+        for (let i = 0; i < 16; i++) { const f = 260 + R() * 420; t(f, f * 1.9, 0.06, 'sine', 0.07, i * 0.055); }
+        nz(1.4, 'bandpass', 1800, 6500, 0.06, 0.5, 0.7); nz(0.7, 'bandpass', 300, 1800, 0.1, 1.1, 0.9); t(300, 900, 0.7, 'sine', 0.04, 1.0); break;
+      case 'freeze':
+        for (let i = 0; i < 12; i++) nz(0.035, 'highpass', 3500, 3000, 0.14, i * 0.08 + R() * 0.04);
+        [1318, 1568, 2093, 2637].forEach((f, i) => t(f, f, 0.5, 'sine', 0.05, 1.0 + i * 0.08)); t(160, 90, 0.2, 'triangle', 0.1, 1.0); break;
+      case 'cond':
+        for (let i = 0; i < 10; i++) t(1600 + R() * 600, 700, 0.07, 'sine', 0.07, i * 0.12 + R() * 0.04);
+        t(220, 520, 0.2, 'sine', 0.15, 1.3); break;
+      case 'subl':
+        [880, 1108, 1318, 1760, 2217].forEach((f, i) => t(f, f * 1.02, 0.35, 'triangle', 0.05, i * 0.1));
+        nz(1.4, 'bandpass', 1500, 6000, 0.06, 0.2, 0.7); nz(0.6, 'bandpass', 300, 1600, 0.09, 0.9, 0.9); break;
+      case 'depo':
+        [2217, 1760, 1318, 1108].forEach((f, i) => t(f, f, 0.4, 'triangle', 0.05, i * 0.1));
+        for (let i = 0; i < 10; i++) nz(0.035, 'highpass', 3500, 3000, 0.12, 0.5 + i * 0.08 + R() * 0.04); break;
+      case 'star': t(1318, 1318, 0.12, 'triangle', 0.09); t(1976, 1976, 0.25, 'triangle', 0.09, 0.09); t(2637, 2637, 0.3, 'sine', 0.04, 0.16); break;
+      case 'win': [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => t(f, f, 0.3, 'triangle', 0.1, i * 0.1)); nz(1.0, 'highpass', 4000, 8000, 0.03, 0.4); break;
+      case 'modal': t(500, 900, 0.14, 'sine', 0.07); t(900, 1200, 0.12, 'sine', 0.04, 0.08); break;
+      case 'wrong': t(420, 320, 0.2, 'triangle', 0.09); t(320, 220, 0.28, 'triangle', 0.09, 0.16); break;
+      case 'hint': t(880, 1175, 0.16, 'sine', 0.07); t(1175, 1568, 0.2, 'sine', 0.05, 0.1); break;
+      case 'ui': t(700, 900, 0.06, 'sine', 0.05); break;
+    }
+  }
+  toggleMusic(on) {
+    clearInterval(this.musicT);
+    if (!on) return;
+    const scale = [523, 587, 659, 784, 880, 1046], bass = [131, 175, 196, 131]; let i = 0;
+    this.musicT = setInterval(() => {
+      if (this.state.muted) return;
+      if (i % 2 === 0 || Math.random() < 0.4) this.tone(scale[Math.floor(Math.random() * scale.length)], 0, 0.5, 'triangle', 0.025);
+      if (i % 8 === 0) this.tone(bass[(i / 8) % 4], 0, 1.4, 'sine', 0.04);
+      i++;
+    }, 260);
+  }
+
+  // ---------- three helpers ----------
+  M(color, o) { return new this.T.MeshStandardMaterial(Object.assign({ color, roughness: 0.55 }, o || {})); }
+  rbox(w, h, d, r) {
+    const T = this.T, key = [w, h, d, r].join('_');
+    this.gc = this.gc || {}; if (this.gc[key]) return this.gc[key];
+    const b = Math.min(0.05, h / 4), s = new T.Shape(), x = -w / 2 + b, y = -d / 2 + b, W = w - 2 * b, D = d - 2 * b, rr = Math.max(0.001, Math.min(r, W / 2, D / 2));
+    s.moveTo(x + rr, y); s.lineTo(x + W - rr, y); s.quadraticCurveTo(x + W, y, x + W, y + rr); s.lineTo(x + W, y + D - rr); s.quadraticCurveTo(x + W, y + D, x + W - rr, y + D);
+    s.lineTo(x + rr, y + D); s.quadraticCurveTo(x, y + D, x, y + D - rr); s.lineTo(x, y + rr); s.quadraticCurveTo(x, y, x + rr, y);
+    const g = new T.ExtrudeGeometry(s, { depth: h - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 6 });
+    g.rotateX(-Math.PI / 2); g.translate(0, -h / 2 + b, 0); g.computeVertexNormals();
+    return (this.gc[key] = g);
+  }
+  canvasTex(kind) {
+    this.tc = this.tc || {}; if (this.tc[kind]) return this.tc[kind];
+    const c = document.createElement('canvas'), S = 128; c.width = c.height = S; const x = c.getContext('2d');
+    if (kind === 'glow') {
+      const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, S, S);
+    } else {
+      for (let i = 0; i < 12; i++) { const cx = 34 + Math.random() * 60, cy = 34 + Math.random() * 60, rr = 22 + Math.random() * 28, g = x.createRadialGradient(cx, cy, 0, cx, cy, rr); g.addColorStop(0, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, S, S); }
+    }
+    return (this.tc[kind] = new this.T.CanvasTexture(c));
+  }
+  skyTex(a, b) {
+    const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, a); g.addColorStop(1, b); x.fillStyle = g; x.fillRect(0, 0, 4, 256);
+    const t = new this.T.CanvasTexture(c); t.colorSpace = this.T.SRGBColorSpace; return t;
+  }
+  starGeo() {
+    if (this._sg) return this._sg; const T = this.T, s = new T.Shape();
+    for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.1 : 0.24, a = (i / 10) * Math.PI * 2 - Math.PI / 2, x = Math.cos(a) * r, y = -Math.sin(a) * r; if (i) s.lineTo(x, y); else s.moveTo(x, y); }
+    const g = new T.ExtrudeGeometry(s, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.025, bevelSegments: 2 }); g.center();
+    return (this._sg = g);
+  }
+
+  initThree() {
+    const T = this.T, el = this.mountRef.current;
+    const r = new T.WebGLRenderer({ antialias: true });
+    r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
+    r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.1;
+    r.domElement.style.cssText = 'display:block;width:100%;height:100%;';
+    el.appendChild(r.domElement); this.renderer = r;
+    const scene = (this.scene = new T.Scene());
+    this.camera = new T.PerspectiveCamera(38, 1, 0.1, 300);
+    const pm = new T.PMREMGenerator(r), env = new T.Scene();
+    env.add(new T.Mesh(new T.BoxGeometry(30, 30, 30), new T.MeshBasicMaterial({ color: '#9ab8d8', side: T.BackSide })));
+    const lamp = (c, i, x, y, z, sx, sy, sz) => { const m = new T.Mesh(new T.BoxGeometry(sx, sy, sz), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(i) })); m.position.set(x, y, z); env.add(m); };
+    lamp('#ffffff', 4, 0, 14, 0, 12, 0.5, 12); lamp('#ffe0b8', 2, -14, 6, 4, 0.5, 6, 10); lamp('#cfe0ff', 2, 14, 6, -4, 0.5, 6, 10);
+    scene.environment = pm.fromScene(env, 0.04).texture;
+    this.hemi = new T.HemisphereLight('#ffffff', '#ffd9a8', 0.9); scene.add(this.hemi);
+    const sun = (this.sun = new T.DirectionalLight('#fff1d6', 2.2));
+    sun.position.set(5, 14, 6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02;
+    scene.add(sun, sun.target);
+    const sg = new T.PlaneGeometry(140, 140, 48, 48); sg.rotateX(-Math.PI / 2);
+    this.seaBase = Float32Array.from(sg.attributes.position.array);
+    this.sea = new T.Mesh(sg, new T.MeshStandardMaterial({ color: '#2fc1e0', roughness: 0.25, metalness: 0.05, flatShading: true }));
+    this.sea.position.y = -1.35; this.sea.receiveShadow = true; scene.add(this.sea);
+    this.clouds = new T.Group(); scene.add(this.clouds);
+    const cm = this.M('#ffffff', { roughness: 0.9, emissive: '#ffffff', emissiveIntensity: 0.15 });
+    for (let i = 0; i < 9; i++) {
+      const c = new T.Group(), n = 3 + (i % 3);
+      for (let j = 0; j < n; j++) { const s = new T.Mesh(new T.SphereGeometry(0.6 + Math.random() * 0.5, 16, 12), cm); s.position.set(j * 0.8 - n * 0.4, Math.random() * 0.3, Math.random() * 0.5); s.scale.y = 0.75; c.add(s); }
+      const a = (i / 9) * Math.PI * 2; c.position.set(Math.cos(a) * (14 + (i % 3) * 4), 3.5 + (i % 4) * 0.8, Math.sin(a) * (11 + (i % 2) * 5));
+      c.userData.sp = 0.15 + Math.random() * 0.2; this.clouds.add(c);
+    }
+    this.worldGroup = new T.Group(); this.dynGroup = new T.Group(); scene.add(this.worldGroup, this.dynGroup);
+    this.buildPlayer();
+    this.ro = new ResizeObserver(() => this.fitCamera()); this.ro.observe(el);
+    let lx = 0, ly = 0, down = false; const cv = r.domElement; cv.style.cursor = 'grab';
+    cv.addEventListener('pointerdown', (e) => { down = true; lx = e.clientX; ly = e.clientY; try { cv.setPointerCapture(e.pointerId); } catch (er) {} cv.style.cursor = 'grabbing'; });
+    cv.addEventListener('pointermove', (e) => { if (!down) return; this.tAz -= (e.clientX - lx) * 0.008; this.tEl = Math.max(0.35, Math.min(1.5, this.tEl + (e.clientY - ly) * 0.006)); lx = e.clientX; ly = e.clientY; });
+    const up = () => { down = false; cv.style.cursor = 'grab'; };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('wheel', (e) => { e.preventDefault(); this.tZoom = Math.max(0.45, Math.min(1.8, this.tZoom * (1 + e.deltaY * 0.001))); }, { passive: false });
+    this.loop = this.loop.bind(this); this.raf = requestAnimationFrame(this.loop);
+  }
+  fitCamera() {
+    if (!this.renderer || !this.g) return;
+    const el = this.mountRef.current, w = el.clientWidth || 1, h = el.clientHeight || 1;
+    this.renderer.setSize(w, h, false);
+    const cam = this.camera; cam.aspect = w / h;
+    const L = (this.props.particleView ?? true) ? 296 : 24, Rt = 236, Tp = 150, Bt = 30;
+    const aw = Math.max(200, w - L - Rt), ah = Math.max(200, h - Tp - Bt);
+    cam.setViewOffset(w, h, (Rt - L) / 2, (Bt - Tp) / 2, w, h); cam.updateProjectionMatrix();
+    const tanV = Math.tan(cam.fov * Math.PI / 360);
+    this.dist = Math.max((this.g.W / 2 + 1.2) / (tanV * cam.aspect) * (w / aw), (this.g.D / 2 + 1.6) / tanV * (h / ah));
+    this.updateCam();
+  }
+  updateCam() {
+    const c = this.camera, d = (this.dist || 15) * this.zoom, ce = Math.cos(this.el), L = this.look;
+    c.position.set(L.x + Math.sin(this.az) * ce * d, Math.sin(this.el) * d, L.z + Math.cos(this.az) * ce * d); c.lookAt(L.x, -0.2, L.z);
+  }
+  wp(x, z) { return [x - (this.g.W - 1) / 2, z - (this.g.D - 1) / 2]; }
+
+  face(parent, x, y, z) {
+    const T = this.T, f = new T.Group(); f.position.set(x, y, z);
+    const white = this.M('#ffffff', { roughness: 0.3 }), black = this.M('#1f2a44', { roughness: 0.3 }), pink = this.M('#ff8fb0');
+    [-1, 1].forEach((s) => {
+      const eye = new T.Group(); eye.position.set(0.12 * s, 0.03, 0);
+      const w = new T.Mesh(new T.SphereGeometry(0.09, 16, 12), white); w.scale.z = 0.6;
+      const p = new T.Mesh(new T.SphereGeometry(0.05, 12, 10), black); p.position.z = 0.045;
+      const hl = new T.Mesh(new T.SphereGeometry(0.016, 8, 6), white); hl.position.set(0.018, 0.02, 0.09);
+      eye.add(w, p, hl); f.add(eye); this.eyes.push(eye);
+      const ch = new T.Mesh(new T.SphereGeometry(0.05, 10, 8), pink); ch.scale.set(1, 0.6, 0.35); ch.position.set(0.22 * s, -0.07, -0.01); f.add(ch);
+    });
+    const smile = new T.Mesh(new T.TorusGeometry(0.06, 0.014, 8, 16, Math.PI), black); smile.rotation.z = Math.PI; smile.position.set(0, -0.06, 0.01); f.add(smile);
+    parent.add(f);
+  }
+  buildPlayer() {
+    const T = this.T, p = new T.Group(), inner = new T.Group();
+    p.add(inner); this.scene.add(p); this.player = p; this.pInner = inner;
+    const ice = new T.Group();
+    const cube = new T.Mesh(this.rbox(0.66, 0.66, 0.66, 0.14), new T.MeshPhysicalMaterial({ color: '#b8f0ff', transmission: 0.55, roughness: 0.1, thickness: 0.5, ior: 1.31, clearcoat: 1, emissive: '#4cc9f0', emissiveIntensity: 0.12 }));
+    cube.position.y = 0.33; ice.add(cube); this.face(ice, 0.02, 0.36, 0.335);
+    const drop = new T.Group(), wm = new T.MeshPhysicalMaterial({ color: '#3b8cff', transmission: 0.25, roughness: 0.05, thickness: 0.6, ior: 1.33, clearcoat: 1, emissive: '#1d4ed8', emissiveIntensity: 0.1 });
+    const ball = new T.Mesh(new T.SphereGeometry(0.36, 28, 20), wm); ball.position.y = 0.36;
+    const tip = new T.Mesh(new T.ConeGeometry(0.258, 0.4, 28), wm); tip.position.y = 0.81;
+    drop.add(ball, tip); this.face(drop, 0, 0.36, 0.33);
+    const cloud = new T.Group(); cloud.position.y = 0.85;
+    for (let i = 0; i < 10; i++) {
+      const sp = new T.Sprite(new T.SpriteMaterial({ map: this.canvasTex('smoke'), color: i % 3 ? '#ffffff' : '#e8e0ff', transparent: true, opacity: 0.9, depthWrite: false }));
+      const a = i * 0.63, rr = i ? 0.22 : 0; sp.position.set(Math.cos(a) * rr, Math.sin(i * 1.3) * 0.12, Math.sin(a) * rr); sp.userData.i = i; sp.scale.setScalar(0.75); cloud.add(sp);
+    }
+    this.face(cloud, 0, 0.02, 0.36);
+    const puddle = new T.Mesh(new T.CylinderGeometry(0.5, 0.5, 0.03, 32), wm); puddle.position.y = 0.015; puddle.visible = false;
+    this.puddle = puddle; inner.add(puddle);
+    this.bodies = { solid: ice, liquid: drop, gas: cloud };
+    inner.add(ice, drop, cloud);
+    p.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  }
+  setBody(st) { Object.keys(this.bodies).forEach((k) => { this.bodies[k].visible = k === st; this.bodies[k].scale.setScalar(1); }); this.puddle.visible = false; }
+
+  decor(kind, x, z, th, rnd) {
+    const T = this.T, g = new T.Group(); g.position.set(x, -0.05, z);
+    const leaf = th.leaf[Math.floor(rnd() * th.leaf.length)];
+    if (kind === 'tree') {
+      const tr = new T.Mesh(new T.CylinderGeometry(0.06, 0.09, 0.45, 8), this.M('#8a5a34')); tr.position.y = 0.22; g.add(tr);
+      [[0, 0.62, 0, 0.34], [0.12, 0.85, 0.05, 0.24], [-0.1, 0.8, -0.06, 0.22]].forEach((q) => { const s = new T.Mesh(new T.SphereGeometry(q[3], 16, 12), this.M(leaf)); s.position.set(q[0], q[1], q[2]); g.add(s); });
+      if (rnd() < 0.5) for (let i = 0; i < 3; i++) { const ap = new T.Mesh(new T.SphereGeometry(0.045, 8, 6), this.M('#ff4d5e')); const a = rnd() * 6.28; ap.position.set(Math.cos(a) * 0.3, 0.55 + rnd() * 0.2, Math.sin(a) * 0.3); g.add(ap); }
+    } else if (kind === 'pine') {
+      const tr = new T.Mesh(new T.CylinderGeometry(0.05, 0.07, 0.3, 8), this.M('#7a5232')); tr.position.y = 0.15; g.add(tr);
+      [0.42, 0.66, 0.88].forEach((y, i) => { const c = new T.Mesh(new T.ConeGeometry(0.36 - i * 0.09, 0.36, 10), this.M(leaf)); c.position.y = y; g.add(c); const sn = new T.Mesh(new T.ConeGeometry(0.2 - i * 0.05, 0.14, 10), this.M('#ffffff')); sn.position.y = y + 0.13; g.add(sn); });
+    } else if (kind === 'palm') {
+      const tr = new T.Mesh(new T.CylinderGeometry(0.05, 0.08, 0.9, 8), this.M('#b07a45')); tr.position.set(0.08, 0.45, 0); tr.rotation.z = -0.18; g.add(tr);
+      for (let i = 0; i < 5; i++) { const l = new T.Mesh(new T.SphereGeometry(0.3, 12, 8), this.M(leaf)); l.scale.set(1, 0.12, 0.35); const a = (i / 5) * 6.28; l.position.set(0.16 + Math.cos(a) * 0.25, 0.9, Math.sin(a) * 0.25); l.rotation.y = -a; l.rotation.z = -0.35; g.add(l); }
+      const co = new T.Mesh(new T.SphereGeometry(0.06, 8, 6), this.M('#6b4423')); co.position.set(0.16, 0.84, 0.05); g.add(co);
+    } else if (kind === 'lolly') {
+      const st = new T.Mesh(new T.CylinderGeometry(0.025, 0.025, 0.6, 8), this.M('#ffffff')); st.position.y = 0.3; g.add(st);
+      const d = new T.Mesh(new T.CylinderGeometry(0.26, 0.26, 0.08, 24), this.M(leaf, { roughness: 0.3 })); d.rotation.x = Math.PI / 2; d.position.y = 0.72; g.add(d);
+      const sw = new T.Mesh(new T.TorusGeometry(0.15, 0.03, 8, 24), this.M('#ffffff', { roughness: 0.3 })); sw.position.set(0, 0.72, 0.045); g.add(sw);
+      g.rotation.y = rnd() * 6.28;
+    } else if (kind === 'cactus') {
+      const cm = this.M(leaf);
+      const b = new T.Mesh(new T.CapsuleGeometry(0.13, 0.5, 6, 12), cm); b.position.y = 0.38; g.add(b);
+      [-1, 1].forEach((s) => { const a = new T.Mesh(new T.CapsuleGeometry(0.07, 0.18, 4, 10), cm); a.position.set(0.19 * s, 0.45 + rnd() * 0.12, 0); g.add(a); });
+      if (rnd() < 0.6) { const fl = new T.Mesh(new T.SphereGeometry(0.06, 8, 6), this.M('#ff6b9a')); fl.position.y = 0.76; g.add(fl); }
+    } else if (kind === 'crystal') {
+      for (let i = 0; i < 3; i++) { const c = new T.Mesh(new T.OctahedronGeometry(0.16 + rnd() * 0.12, 0), this.M(leaf, { emissive: leaf, emissiveIntensity: 0.6, roughness: 0.2, flatShading: true })); c.scale.y = 1.8; c.position.set((rnd() - 0.5) * 0.4, 0.3, (rnd() - 0.5) * 0.4); c.rotation.z = (rnd() - 0.5) * 0.5; g.add(c); }
+    } else if (kind === 'flower') {
+      const cols = ['#ff6b9a', '#ffd23f', '#ffffff', '#b48cff', '#ff8a3d'];
+      for (let i = 0; i < 3; i++) {
+        const fx = (rnd() - 0.5) * 0.6, fz = (rnd() - 0.5) * 0.6;
+        const st = new T.Mesh(new T.CylinderGeometry(0.012, 0.012, 0.22, 6), this.M('#3fae5a')); st.position.set(fx, 0.11, fz); g.add(st);
+        const hd = new T.Mesh(new T.SphereGeometry(0.06, 10, 8), this.M(cols[Math.floor(rnd() * cols.length)])); hd.position.set(fx, 0.24, fz); hd.scale.y = 0.6; g.add(hd);
+      }
+    } else if (kind === 'rock') {
+      const rk = new T.Mesh(new T.DodecahedronGeometry(0.2 + rnd() * 0.12, 0), this.M('#a3a9c2', { flatShading: true, roughness: 0.8 })); rk.position.y = 0.08; rk.scale.y = 0.7; rk.rotation.y = rnd() * 6; g.add(rk);
+    }
+    const ph = rnd() * 6;
+    if (kind !== 'rock' && kind !== 'flower') this.anims.push((t) => (g.rotation.z = Math.sin(t * 1.2 + ph) * 0.03));
+    g.traverse((o) => { o.castShadow = false; });
+    this.worldGroup.add(g);
+  }
+  buildWorld() {
+    const T = this.T, g = this.g, G = this.worldGroup, th = this.THEMES[g.li];
+    while (G.children.length) G.remove(G.children[0]);
+    this.anims = []; this.doors = []; this.plates = []; this.goal = null;
+    this.scene.background = this.skyTex(th.sky[0], th.sky[1]);
+    this.scene.fog = new T.Fog(th.sky[1], 30, 90);
+    this.sea.material.color.set(th.sea);
+    this.hemi.groundColor.set(th.grass);
+    const ext = Math.max(g.W, g.D) / 2 + 4; Object.assign(this.sun.shadow.camera, { left: -ext, right: ext, top: ext, bottom: -ext }); this.sun.shadow.camera.updateProjectionMatrix();
+    let seed = 1234 + g.li * 977; const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+    const dirtM = this.M(th.dirt, { roughness: 0.9 }), grassM = this.M(th.grass, { roughness: 0.8 });
+    const I = { dirt: [], grass: [], fa: [], fb: [], wall: [], top: [] }, mx = (x, y, z, sy) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion(), new T.Vector3(1, sy || 1, 1));
+    const fA = this.M(th.fa), fB = this.M(th.fb), wallM = this.M(th.wall), topM = this.M(th.top);
+    const add = (m, x, y, z) => { m.position.set(x, y, z); G.add(m); return m; };
+    const isWall = (x, z) => { const r = g.grid[z]; return !r || r[x] === undefined || r[x] === '#'; };
+    const pad = (color, x, z, emis) => {
+      add(new T.Mesh(new T.CylinderGeometry(0.44, 0.46, 0.08, 32), this.M(color, { emissive: emis, emissiveIntensity: 0.45, roughness: 0.35 })), x, 0.04, z);
+      const ring = add(new T.Mesh(new T.TorusGeometry(0.44, 0.035, 8, 32), this.M('#ffffff', { emissive: color, emissiveIntensity: 0.5 })), x, 0.09, z); ring.rotation.x = Math.PI / 2;
+      this.anims.push((t) => ring.scale.setScalar(1 + 0.05 * Math.sin(t * 4)));
+    };
+    const flames = (x, z, col, emis, tall) => {
+      for (let i = 0; i < 8; i++) {
+        const sp = new T.Sprite(new T.SpriteMaterial({ map: this.canvasTex('glow'), color: i % 3 ? col : emis, blending: T.AdditiveBlending, transparent: true, depthWrite: false }));
+        G.add(sp); const ph = i / 8, ang = i * 2.4;
+        this.anims.push((t) => { const k = (t * 1.3 + ph) % 1, s = 0.36 * (1 - k) + 0.06; sp.position.set(x + Math.cos(ang) * 0.17 * (1 - k), 0.1 + k * (tall ? 0.9 : 0.6), z + Math.sin(ang) * 0.17 * (1 - k)); sp.scale.set(s, s * 1.5, 1); sp.material.opacity = 1 - k; });
+      }
+    };
+    const flake = (x, z, col, size) => {
+      const fg = new T.Group(); fg.position.set(x, 0.14, z);
+      for (let i = 0; i < 3; i++) { const b = new T.Mesh(new T.BoxGeometry(size, 0.05, 0.08), this.M(col, { emissive: col, emissiveIntensity: 0.35 })); b.rotation.y = i * Math.PI / 3; fg.add(b); }
+      G.add(fg); this.anims.push((t) => { fg.rotation.y = t * 0.8; fg.position.y = 0.16 + Math.sin(t * 2) * 0.04; });
+      for (let i = 0; i < 5; i++) {
+        const sp = new T.Sprite(new T.SpriteMaterial({ map: this.canvasTex('glow'), color: '#e6fbff', blending: T.AdditiveBlending, transparent: true, depthWrite: false }));
+        sp.scale.setScalar(0.12); G.add(sp); const ph = i * 1.3;
+        this.anims.push((t) => { sp.position.set(x + Math.cos(t * 0.9 + ph) * 0.32, 0.25 + 0.15 * Math.sin(t * 1.7 + ph), z + Math.sin(t * 0.9 + ph) * 0.32); sp.material.opacity = 0.5 + 0.5 * Math.sin(t * 3 + ph); });
+      }
+    };
+    for (let z = -2; z < g.D + 2; z++) for (let x = -2; x < g.W + 2; x++) {
+      const inside = x >= 0 && x < g.W && z >= 0 && z < g.D, ch = inside ? g.grid[z][x] : null;
+      const [wx, wz] = this.wp(x, z);
+      if (!inside) {
+        const ring = Math.max(-x, x - (g.W - 1), -z, z - (g.D - 1));
+        const corner = (x < 0 || x >= g.W) && (z < 0 || z >= g.D);
+        if (ring === 2 && (corner || rnd() < 0.3)) continue;
+        if (ring === 1 && corner && rnd() < 0.5) continue;
+        I.dirt.push(mx(wx, -0.85, wz, 1.3)); I.grass.push(mx(wx, -0.12, wz));
+        const r = rnd();
+        if (r < 0.3) this.decor(th.decor, wx + (rnd() - 0.5) * 0.3, wz + (rnd() - 0.5) * 0.3, th, rnd);
+        else if (r < 0.55) this.decor('flower', wx, wz, th, rnd);
+        else if (r < 0.65) this.decor('rock', wx + (rnd() - 0.5) * 0.4, wz + (rnd() - 0.5) * 0.4, th, rnd);
+        continue;
+      }
+      if (ch === ' ') continue;
+      I.dirt.push(mx(wx, -1.0, wz, 1)); I.grass.push(mx(wx, -0.37, wz));
+      if (ch === '#') {
+        I.wall.push(mx(wx, 0.06, wz)); I.top.push(mx(wx, 0.44, wz));
+        continue;
+      }
+      ((x + z) % 2 ? I.fa : I.fb).push(mx(wx, -0.15, wz));
+      if (ch === 'H') { pad('#ff6a3d', wx, wz, '#ff3d00'); flames(wx, wz, '#ffc94d', '#ff6a00'); }
+      if (ch === 'C') { pad('#3ec5ff', wx, wz, '#0096ff'); flake(wx, wz, '#ffffff', 0.52); }
+      if (ch === 'X') {
+        pad('#a855f7', wx, wz, '#7e22ce'); flames(wx, wz, '#e9d5ff', '#a855f7', true);
+        const bulb = add(new T.Mesh(new T.SphereGeometry(0.12, 16, 12), this.M('#f3e8ff', { emissive: '#c084fc', emissiveIntensity: 1.2 })), wx, 1.0, wz);
+        this.anims.push((t) => (bulb.position.y = 1.0 + Math.sin(t * 2.5) * 0.06));
+      }
+      if (ch === 'F') { pad('#c8f6ff', wx, wz, '#38bdf8'); flake(wx, wz, '#0ea5e9', 0.66); }
+      if (ch === 'P') {
+        const tube = new T.Mesh(new T.CylinderGeometry(0.44, 0.44, 1, 28, 1, true), this.M('#36d399', { transparent: true, opacity: 0.45, side: T.DoubleSide, roughness: 0.15 }));
+        const alongX = !isWall(x - 1, z) || !isWall(x + 1, z);
+        if (alongX) tube.rotation.z = Math.PI / 2; else tube.rotation.x = Math.PI / 2;
+        add(tube, wx, 0.44, wz);
+        [-0.48, 0.48].forEach((o) => { const ring = new T.Mesh(new T.TorusGeometry(0.46, 0.06, 10, 28), this.M('#10b981')); if (alongX) { ring.rotation.y = Math.PI / 2; add(ring, wx + o, 0.44, wz); } else add(ring, wx, 0.44, wz + o); });
+      }
+      if (ch === 'O') {
+        add(new T.Mesh(new T.CylinderGeometry(0.42, 0.44, 0.04, 28), this.M('#d19a12')), wx, 0.02, wz);
+        const pm = add(new T.Mesh(new T.CylinderGeometry(0.34, 0.36, 0.1, 28), this.M('#ffd23f', { emissive: '#ffb000', emissiveIntensity: 0.25 })), wx, 0.06, wz);
+        this.plates.push({ x, z, m: pm });
+      }
+      if (ch === 'D') {
+        const wide = isWall(x - 1, z) && isWall(x + 1, z);
+        const dm = add(new T.Mesh(this.rbox(wide ? 0.92 : 0.26, 1, wide ? 0.26 : 0.92, 0.1), this.M('#ff4d8d')), wx, 0.2, wz);
+        const knob = new T.Mesh(new T.SphereGeometry(0.07, 10, 8), this.M('#ffd23f', { emissive: '#ffb000', emissiveIntensity: 0.3 })); knob.position.set(wide ? 0.28 : 0.15, 0.05, wide ? 0.15 : 0.28); dm.add(knob);
+        this.doors.push(dm);
+      }
+      if (ch === 'G') this.buildGoal(wx, wz);
+    }
+    G.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+    const inst = (geo, mat, list, cast) => { if (!list.length) return; const im = new T.InstancedMesh(geo, mat, list.length); list.forEach((m, i) => im.setMatrixAt(i, m)); im.instanceMatrix.needsUpdate = true; im.castShadow = !!cast; im.receiveShadow = true; G.add(im); };
+    inst(new T.BoxGeometry(1, 1, 1), dirtM, I.dirt); inst(new T.BoxGeometry(1, 0.06, 1), grassM, I.grass);
+    inst(this.rbox(0.94, 0.3, 0.94, 0.16), fA, I.fa); inst(this.rbox(0.94, 0.3, 0.94, 0.16), fB, I.fb);
+    inst(this.rbox(0.94, 0.72, 0.94, 0.22), wallM, I.wall, true); inst(this.rbox(0.76, 0.12, 0.76, 0.18), topM, I.top);
+    (this.doors || []).forEach((d) => (d.castShadow = true));
+    if (this.goal) this.goal.grp.traverse((o) => { if (o.isMesh) o.castShadow = !o.material.transparent; });
+    this.updateSwitches(true);
+  }
+  buildDyn() {
+    const T = this.T, g = this.g, G = this.dynGroup;
+    while (G.children.length) G.remove(G.children[0]);
+    this.starMeshes = {};
+    Object.keys(g.filled).forEach((k) => { const [x, z] = k.split(',').map(Number), [wx, wz] = this.wp(x, z); this.makeCrate(wx, -0.41, wz); });
+    g.crates.forEach((c) => { const [wx, wz] = this.wp(c.x, c.z); c.m = this.makeCrate(wx, 0.4, wz); });
+    g.stars.forEach((s) => {
+      if (g.got[s.x + ',' + s.z]) return;
+      const [wx, wz] = this.wp(s.x, s.z);
+      const m = new T.Mesh(this.starGeo(), this.M('#ffd23f', { emissive: '#ffae00', emissiveIntensity: 0.5, metalness: 0.3, roughness: 0.3 }));
+      m.position.set(wx, 0.5, wz); m.castShadow = true; G.add(m); this.starMeshes[s.x + ',' + s.z] = m;
+      const ph = s.x + s.z; m.userData.spin = (t) => { m.rotation.y = t * 2 + ph; m.position.y = 0.5 + Math.sin(t * 3 + ph) * 0.08; };
+    });
+  }
+  makeCrate(x, y, z) {
+    const T = this.T, c = new T.Mesh(this.rbox(0.8, 0.8, 0.8, 0.14), this.M('#f0a04b'));
+    const band = new T.Mesh(this.rbox(0.84, 0.14, 0.84, 0.16), this.M('#c46f2a')); c.add(band);
+    const b2 = new T.Mesh(this.rbox(0.84, 0.1, 0.84, 0.16), this.M('#c46f2a')); b2.position.y = 0.3; c.add(b2);
+    const b3 = b2.clone(); b3.position.y = -0.3; c.add(b3);
+    c.position.set(x, y, z); c.traverse((o) => { o.castShadow = true; o.receiveShadow = true; }); this.dynGroup.add(c); return c;
+  }
+  buildGoal(x, z) {
+    const T = this.T, L = this.g.L, grp = new T.Group(); grp.position.set(x, 0, z);
+    const ring = new T.Mesh(new T.TorusGeometry(0.44, 0.05, 10, 36), this.M(this.ST[L.goal].color, { emissive: this.ST[L.goal].color, emissiveIntensity: 0.7 }));
+    ring.rotation.x = Math.PI / 2; ring.position.y = 0.04; grp.add(ring);
+    this.anims.push((t) => ring.scale.setScalar(1 + 0.07 * Math.sin(t * 3)));
+    const goal = { kind: L.kind, grp };
+    if (L.kind === 'plant') {
+      const pot = new T.Mesh(new T.CylinderGeometry(0.28, 0.2, 0.36, 24), this.M('#ff8a5c')); pot.position.y = 0.18;
+      const rim = new T.Mesh(new T.TorusGeometry(0.28, 0.04, 8, 24), this.M('#ff6b3d')); rim.rotation.x = Math.PI / 2; rim.position.y = 0.36;
+      const soil = new T.Mesh(new T.CylinderGeometry(0.26, 0.26, 0.03, 24), this.M('#6b4a2f')); soil.position.y = 0.35;
+      const top = new T.Group(); top.position.y = 0.36; top.rotation.z = 0.8;
+      const leafM = this.M('#b5b05a');
+      const stem = new T.Mesh(new T.CylinderGeometry(0.03, 0.035, 0.42, 8), leafM); stem.position.y = 0.21;
+      const l1 = new T.Mesh(new T.SphereGeometry(0.17, 14, 10), leafM); l1.scale.set(1, 0.35, 0.6); l1.position.set(0.13, 0.22, 0); l1.rotation.z = -0.4;
+      const l2 = l1.clone(); l2.position.x = -0.13; l2.rotation.z = 0.4;
+      const flower = new T.Group(); flower.position.y = 0.46; flower.scale.setScalar(0.001);
+      for (let i = 0; i < 6; i++) { const pe = new T.Mesh(new T.SphereGeometry(0.08, 10, 8), this.M('#ff6b9a')); const a = (i / 6) * 6.28; pe.position.set(Math.cos(a) * 0.1, Math.sin(a) * 0.1, 0); pe.scale.z = 0.4; flower.add(pe); }
+      const ctr = new T.Mesh(new T.SphereGeometry(0.06, 10, 8), this.M('#ffd23f')); ctr.position.z = 0.03; flower.add(ctr);
+      top.add(stem, l1, l2, flower); grp.add(pot, rim, soil, top);
+      Object.assign(goal, { top, flower, leafM });
+    } else if (L.kind === 'glass') {
+      const glass = new T.Mesh(new T.CylinderGeometry(0.26, 0.21, 0.62, 28, 1, true), this.M('#ffffff', { transparent: true, opacity: 0.3, side: T.DoubleSide, roughness: 0.05 })); glass.position.y = 0.31;
+      const base = new T.Mesh(new T.CylinderGeometry(0.21, 0.21, 0.04, 28), this.M('#e0f4ff', { transparent: true, opacity: 0.7 })); base.position.y = 0.02;
+      const lem = new T.Mesh(new T.CylinderGeometry(0.235, 0.2, 0.44, 28), this.M('#ffe14d', { transparent: true, opacity: 0.88, emissive: '#ffc400', emissiveIntensity: 0.2 })); lem.position.y = 0.24;
+      const straw = new T.Mesh(new T.CylinderGeometry(0.025, 0.025, 0.8, 8), this.M('#ff4d8d')); straw.position.set(0.09, 0.52, 0); straw.rotation.z = -0.25;
+      const slice = new T.Mesh(new T.CylinderGeometry(0.12, 0.12, 0.03, 20), this.M('#ffe14d')); slice.rotation.x = Math.PI / 2; slice.position.set(-0.22, 0.6, 0);
+      const cube = new T.Mesh(this.rbox(0.2, 0.2, 0.2, 0.05), this.M('#d6f7ff', { transparent: true, opacity: 0.9, roughness: 0.1 })); cube.position.set(-0.04, 0.48, 0.02); cube.scale.setScalar(0.001);
+      grp.add(base, lem, glass, straw, slice, cube); Object.assign(goal, { cube });
+    } else {
+      const basket = new T.Mesh(this.rbox(0.38, 0.3, 0.38, 0.06), this.M('#c47a3a')); basket.position.y = 0.15;
+      const rim = new T.Mesh(this.rbox(0.42, 0.05, 0.42, 0.06), this.M('#8a4f22')); rim.position.y = 0.31;
+      const bal = new T.Group(); bal.position.y = 0.55; bal.scale.setScalar(0.38);
+      const env = new T.Mesh(new T.SphereGeometry(0.5, 28, 20), this.M('#ff5c5c')); env.scale.y = 1.12;
+      const b1 = new T.Mesh(new T.TorusGeometry(0.505, 0.06, 8, 36), this.M('#ffd23f')); b1.rotation.x = Math.PI / 2;
+      const b2 = new T.Mesh(new T.TorusGeometry(0.43, 0.05, 8, 36), this.M('#4cc9f0')); b2.rotation.x = Math.PI / 2; b2.position.y = 0.28;
+      const b3 = b2.clone(); b3.position.y = -0.28;
+      bal.add(env, b1, b2, b3); grp.add(basket, rim, bal); Object.assign(goal, { bal });
+    }
+    this.worldGroup.add(grp); this.goal = goal;
+  }
+  pressed(p) { const g = this.g; return g.crates.some((c) => c.x === p.x && c.z === p.z) || (g.px === p.x && g.pz === p.z && g.st === 'solid'); }
+  updateSwitches(instant) {
+    const g = this.g, was = g.doorOpen;
+    g.doorOpen = g.plates.length > 0 && g.plates.every((p) => this.pressed(p));
+    if (instant) { (this.doors || []).forEach((d) => (d.position.y = g.doorOpen ? -0.85 : 0.2)); return; }
+    if (g.doorOpen && !was) { this.sfx('door'); this.toast('The door opened!', 'Something heavy is pressing the yellow button.'); }
+    else if (!g.doorOpen && was) this.sfx('door');
+  }
+  tween(dur, fn, done, ease) { this.tweens.push({ t0: performance.now(), dur, fn, done, ease: ease || ((k) => k) }); }
+
+  // ---------- particles ----------
+  spawn(o) {
+    const T = this.T; let m;
+    if (o.sprite) {
+      m = new T.Sprite(new T.SpriteMaterial({ map: this.canvasTex(o.sprite), color: o.color, transparent: true, depthWrite: false, blending: o.add ? T.AdditiveBlending : T.NormalBlending, opacity: o.op ?? 1 }));
+    } else {
+      this._pg = this._pg || new T.SphereGeometry(1, 10, 8);
+      m = new T.Mesh(this._pg, this.M(o.color, { transparent: true, opacity: o.op ?? 1, roughness: 0.1, emissive: o.color, emissiveIntensity: 0.2 }));
+    }
+    m.position.copy(o.pos); m.scale.setScalar(o.size);
+    this.scene.add(m);
+    this.parts.push({ m, v: o.vel, g: o.grav || 0, life: o.life, max: o.life, size: o.size, grow: o.grow || 0, floor: o.floor, op: o.op ?? 1 });
+  }
+  around(r, y0, y1) { const P = this.player.position, a = Math.random() * 6.283, rr = Math.random() * r; return new this.T.Vector3(P.x + Math.cos(a) * rr, y0 + Math.random() * (y1 - y0), P.z + Math.sin(a) * rr); }
+  V(x, y, z) { return new this.T.Vector3(x, y, z); }
+  pDrip() { this.spawn({ pos: this.around(0.38, 0.15, 0.6), vel: this.V((Math.random() - 0.5) * 0.6, 0, (Math.random() - 0.5) * 0.6), grav: -7, life: 0.6, size: 0.045, color: '#3b8cff', floor: 0.03 }); }
+  pBubble() { this.spawn({ pos: this.around(0.3, 0.2, 0.8), vel: this.V((Math.random() - 0.5) * 0.3, 1.2 + Math.random(), (Math.random() - 0.5) * 0.3), life: 0.5, size: 0.035 + Math.random() * 0.03, color: '#e6f4ff', op: 0.7 }); }
+  pSteam(col) { this.spawn({ sprite: 'smoke', pos: this.around(0.3, 0.3, 0.7), vel: this.V((Math.random() - 0.5) * 0.4, 0.9 + Math.random() * 0.5, (Math.random() - 0.5) * 0.4), life: 1.3, size: 0.3, grow: 0.6, color: col || '#ffffff', op: 0.85 }); }
+  pFrost(col) {
+    const P = this.player.position, a = Math.random() * 6.283, r = 0.9, y = 0.2 + Math.random() * 0.7;
+    this.spawn({ sprite: 'glow', add: true, pos: this.V(P.x + Math.cos(a) * r, y, P.z + Math.sin(a) * r), vel: this.V(-Math.cos(a) * 1.6, (0.45 - y) * 1.5, -Math.sin(a) * 1.6), life: 0.55, size: 0.16, color: col || '#bff4ff' });
+  }
+  pRain() { const p = this.around(0.28, 0.7, 0.9); this.spawn({ pos: p, vel: this.V(0, -2.6, 0), grav: -3, life: 0.4, size: 0.04, color: '#3b8cff', floor: 0.03 }); }
+  pSpark(col) { const a = Math.random() * 6.283, s = 1 + Math.random() * 1.6; this.spawn({ sprite: 'glow', add: true, pos: this.around(0.1, 0.3, 0.5), vel: this.V(Math.cos(a) * s, 1.4 + Math.random() * 2, Math.sin(a) * s), grav: -4, life: 0.8, size: 0.22, color: col }); }
+
+  // ---------- state change animation ----------
+  playChange(key, from, to, done) {
+    const B = this.bodies, fromB = B[from], toB = B[to], R = Math.random;
+    const ease = (k) => 1 - Math.pow(1 - k, 3), back = (k) => 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2);
+    const ss = (o, x, y, z) => o.scale.set(Math.max(0.001, x), Math.max(0.001, y ?? x), Math.max(0.001, z ?? x));
+    Object.keys(B).forEach((k) => (B[k].visible = k === from || k === to));
+    ss(fromB, 1); ss(toB, 0.001);
+    this.sfx(key);
+    const fin = () => { fromB.visible = false; ss(fromB, 1); ss(toB, 1); this.puddle.visible = false; done(); };
+    if (key === 'melt') {
+      this.puddle.visible = true;
+      this.tween(1500, (k) => { ss(fromB, 1 + 0.3 * k, 1 - 0.95 * k, 1 + 0.3 * k); ss(this.puddle, 0.15 + 0.95 * k, 1, 0.15 + 0.95 * k); if (R() < 0.45) this.pDrip(); }, () => {
+        fromB.visible = false;
+        this.tween(650, (k) => { const b = back(k); ss(toB, 1.25 - 0.25 * k, b, 1.25 - 0.25 * k); ss(this.puddle, 1.1 * (1 - k), 1, 1.1 * (1 - k)); }, fin);
+      });
+    } else if (key === 'evap') {
+      this.tween(800, (k) => { const w = 0.14 * k; ss(fromB, 1 + w * Math.sin(k * 70), 1 + w * Math.cos(k * 70)); if (R() < 0.6) this.pBubble(); }, () => {
+        this.tween(1200, (k) => { ss(fromB, 1 - k); ss(toB, ease(k)); if (R() < 0.7) this.pSteam(); if (R() < 0.3) this.pBubble(); }, fin);
+      });
+    } else if (key === 'freeze') {
+      this.tween(1100, (k) => { ss(fromB, 1 - 0.15 * k, 1 - 0.3 * k, 1 - 0.15 * k); if (R() < 0.75) this.pFrost(); }, () => {
+        fromB.visible = false; for (let i = 0; i < 16; i++) this.pSpark('#bff4ff');
+        this.tween(600, (k) => ss(toB, back(k)), fin);
+      });
+    } else if (key === 'cond') {
+      this.tween(1400, (k) => { ss(fromB, 1 - 0.75 * k); ss(toB, 0.3 + 0.7 * k, 0.9 * k, 0.3 + 0.7 * k); if (R() < 0.7) this.pRain(); }, () => {
+        fromB.visible = false;
+        this.tween(450, (k) => ss(toB, 1, 0.9 + 0.1 * back(k), 1), fin);
+      });
+    } else if (key === 'subl') {
+      this.tween(1700, (k) => { ss(fromB, 1 - k); ss(toB, ease(Math.max(0, (k - 0.2) / 0.8))); if (R() < 0.7) this.pSteam(R() < 0.5 ? '#e9d5ff' : '#ffffff'); if (R() < 0.3) this.pSpark('#c084fc'); }, fin);
+    } else {
+      this.tween(1700, (k) => { ss(fromB, 1 - k); ss(toB, k > 0.45 ? back((k - 0.45) / 0.55) : 0.001); if (R() < 0.75) this.pFrost('#e0faff'); }, () => { for (let i = 0; i < 14; i++) this.pSpark('#bff4ff'); fin(); });
+    }
+  }
+
+  // ---------- loop ----------
+  loop() {
+    this.raf = requestAnimationFrame(this.loop);
+    const now = performance.now(), dt = Math.min(0.05, (now - (this.last || now)) / 1000), t = now / 1000; this.last = now;
+    const fin = [];
+    this.tweens = this.tweens.filter((tw) => { const k = Math.min(1, (now - tw.t0) / tw.dur); tw.fn(tw.ease(k)); if (k >= 1) { tw.done && fin.push(tw.done); return false; } return true; });
+    fin.forEach((f) => f());
+    this.anims.forEach((f) => f(t, dt));
+    if (this.starMeshes) Object.values(this.starMeshes).forEach((m) => m.userData.spin && m.userData.spin(t));
+    const pos = this.sea.geometry.attributes.position, A = pos.array, B = this.seaBase;
+    for (let i = 0; i < A.length; i += 3) A[i + 1] = Math.sin(B[i] * 0.45 + t * 1.2) * 0.09 + Math.cos(B[i + 2] * 0.55 + t * 1.5) * 0.08;
+    pos.needsUpdate = true;
+    this.clouds.children.forEach((c) => { c.position.x += c.userData.sp * dt; if (c.position.x > 26) c.position.x = -26; });
+    const g = this.g;
+    if (g && this.player) {
+      let d = (g.face || 0) - this.player.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
+      this.player.rotation.y += d * Math.min(1, dt * 14);
+      this.bodies.gas.position.y = 0.85 + Math.sin(t * 3) * 0.07;
+      this.bodies.gas.children.forEach((m) => { if (m.isSprite) { m.scale.setScalar(0.66 + 0.1 * Math.sin(t * 2.5 + m.userData.i)); m.material.rotation = t * 0.3 * (m.userData.i % 2 ? 1 : -1); } });
+      if (!this.changing) {
+        const inPipe = g.grid[g.pz] && g.grid[g.pz][g.px] === 'P';
+        const ds = this.bodies.liquid.scale, tg = inPipe ? 0.8 : 1, w = Math.sin(t * 5) * 0.035;
+        ds.x += (tg * (1 + w) - ds.x) * 0.2; ds.z = ds.x; ds.y += (tg * (1 - w) - ds.y) * 0.2;
+      }
+      const blink = (t % 3.7) < 0.12 ? 0.1 : 1; this.eyes.forEach((e) => (e.scale.y = blink));
+      (this.doors || []).forEach((dm) => { dm.position.y += ((g.doorOpen ? -0.85 : 0.2) - dm.position.y) * Math.min(1, dt * 6); });
+      (this.plates || []).forEach((p) => { p.m.position.y += ((this.pressed(p) ? 0.02 : 0.06) - p.m.position.y) * Math.min(1, dt * 12); });
+    }
+    this.parts = this.parts.filter((p) => {
+      p.life -= dt; p.v.y += p.g * dt; p.m.position.addScaledVector(p.v, dt);
+      if (p.floor !== undefined && p.m.position.y < p.floor) { p.m.position.y = p.floor; p.v.set(0, 0, 0); p.g = 0; }
+      const k = Math.max(0, p.life / p.max);
+      p.m.scale.setScalar(Math.max(0.001, p.size + p.grow * (1 - k)));
+      p.m.material.opacity = p.op * Math.min(1, k * 2);
+      if (p.life <= 0) { this.scene.remove(p.m); p.m.material.dispose(); return false; }
+      return true;
+    });
+    if (this.dist) {
+      const k = Math.min(1, dt * 6);
+      this.az += (this.tAz - this.az) * k; this.el += (this.tEl - this.el) * k; this.zoom += (this.tZoom - this.zoom) * k;
+      this.look.x += (this.tLook.x - this.look.x) * k; this.look.z += (this.tLook.z - this.look.z) * k;
+      this.updateCam();
+    }
+    this.renderer.render(this.scene, this.camera);
+    this.drawPV(dt, t);
+    this.drawModal(dt, t, now);
+  }
+  simNew(W, H, r, n, cols) {
+    n = n || 18; cols = cols || 6; const P = [], cell = 2 * r + 2;
+    for (let i = 0; i < n; i++) { const c = i % cols, row = Math.floor(i / cols); P.push({ x: W / 2 + (Math.random() - 0.5) * 40, y: H / 2, vx: 0, vy: 0, gx: (W - cols * cell) / 2 + cell / 2 + c * cell, gy: H - 8 - r - row * cell }); }
+    return { P, W, H, r };
+  }
+  simStep(S, st, dt, t) {
+    const { P, W, H, r } = S, k = dt * 60;
+    P.forEach((p, i) => {
+      if (st === 'solid') {
+        p.vx = 0; p.vy = 0;
+        p.x += (p.gx + Math.sin(t * 22 + i) * 1.3 - p.x) * 0.15; p.y += (p.gy + Math.cos(t * 19 + i * 2) * 1.3 - p.y) * 0.15;
+        return;
+      }
+      if (st === 'liquid') { p.vy += 0.15 * k; p.vx += (Math.random() - 0.5) * 0.9 * k; p.vx *= 0.95; p.vy *= 0.95; }
+      else {
+        const sp = Math.hypot(p.vx, p.vy) || 0.01, want = 3.6;
+        if (sp < 0.2) { const a = Math.random() * 6.28; p.vx = Math.cos(a); p.vy = Math.sin(a); }
+        const f = 1 + ((want - sp) / sp) * 0.1; p.vx *= f; p.vy *= f;
+      }
+      p.x += p.vx * k; p.y += p.vy * k;
+      if (p.x < r) { p.x = r; p.vx = Math.abs(p.vx); } if (p.x > W - r) { p.x = W - r; p.vx = -Math.abs(p.vx); }
+      if (p.y < r) { p.y = r; p.vy = Math.abs(p.vy); } if (p.y > H - r) { p.y = H - r; p.vy = -Math.abs(p.vy) * (st === 'liquid' ? 0.3 : 1); }
+    });
+    if (st !== 'solid') for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+      const a = P[i], b = P[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01;
+      if (d < 2 * r) { const o = (2 * r - d) / 2, nx = dx / d, ny = dy / d; a.x -= nx * o; a.y -= ny * o; b.x += nx * o; b.y += ny * o; }
+    }
+  }
+  simDraw(ctx, S, col) {
+    S.P.forEach((p) => { ctx.beginPath(); ctx.arc(p.x, p.y, S.r, 0, 6.283); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(31,42,68,.35)'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(p.x - S.r * 0.3, p.y - S.r * 0.3, S.r * 0.3, 0, 6.283); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fill(); });
+  }
+  drawPV(dt, t) {
+    const c = this.pvRef.current; if (!c || !this.g) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1), W = 220, H = 120;
+    if (c.width !== W * dpr) { c.width = W * dpr; c.height = H * dpr; }
+    const ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!this.pv) this.pv = this.simNew(W, H, 7);
+    const st = this.pvMode || this.g.st;
+    this.simStep(this.pv, st, dt, t); ctx.clearRect(0, 0, W, H); this.simDraw(ctx, this.pv, this.ST[st].pv);
+  }
+  drawModal(dt, t, now) {
+    const c = this.cvRef.current; if (!c || this.state.overlay !== 'change') return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1), W = 380, H = 240;
+    if (c.width !== W * dpr) { c.width = W * dpr; c.height = H * dpr; }
+    const ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const ch = this.CH[this.state.ch], el = now - (this.chT0 || now), after = el > 1500;
+    const st = after ? ch.to : ch.from;
+    if (!this.mSim) this.mSim = this.simNew(300, 200, 10, 40, 8);
+    this.simStep(this.mSim, st, dt, t);
+    ctx.clearRect(0, 0, W, H);
+    const k = Math.min(1, Math.max(0, (el - 600) / 1200)), temp = this.ST[ch.from].temp + (this.ST[ch.to].temp - this.ST[ch.from].temp) * k;
+    const tx = 22, ty = 22, th = 160;
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#c9d3e6'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(tx - 9, ty, 18, th + 10, 9); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(tx, ty + th + 22, 17, 0, 6.283); ctx.fill(); ctx.stroke();
+    const r1 = Math.round(62 + (255 - 62) * temp), g1 = Math.round(197 - 120 * temp), b1 = Math.round(255 - 180 * temp), tc = 'rgb(' + r1 + ',' + g1 + ',' + b1 + ')';
+    ctx.fillStyle = tc; const fh = th * temp;
+    ctx.beginPath(); ctx.roundRect(tx - 5, ty + th + 6 - fh, 10, fh + 10, 5); ctx.fill();
+    ctx.beginPath(); ctx.arc(tx, ty + th + 22, 12, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#5d6886'; ctx.font = '600 12px Fredoka, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('HOT', tx, 14); ctx.fillText('COLD', tx + 2, H - 2);
+    ctx.save(); ctx.translate(66, 30);
+    ctx.fillStyle = '#e8f0ff'; ctx.beginPath(); ctx.roundRect(0, 0, 300, 200, 16); ctx.fill();
+    this.simDraw(ctx, this.mSim, this.ST[st].pv);
+    ctx.restore();
+    ctx.textAlign = 'left'; ctx.fillStyle = '#1f2a44'; ctx.font = '700 16px Fredoka, sans-serif';
+    ctx.fillText((after ? 'Now: ' : 'Before: ') + this.ST[st].name + ' (' + this.ST[st].label.toLowerCase() + ')', 68, 20);
+  }
+
+  // ---------- game ----------
+  loadLevel(i) {
+    const L = this.LV[i], grid = L.map.map((r) => r.split(''));
+    let px = 0, pz = 0; const crates = [], plates = [], stars = [];
+    grid.forEach((row, z) => row.forEach((ch, x) => {
+      if (ch === 'S') { px = x; pz = z; row[x] = '.'; }
+      if (ch === 'B') { crates.push({ x, z }); row[x] = '.'; }
+      if (ch === '*') { stars.push({ x, z }); row[x] = '.'; }
+      if (ch === 'O') plates.push({ x, z });
+    }));
+    this.g = { li: i, L, grid, W: grid[0].length, D: grid.length, px, pz, st: L.start, crates, plates, stars, got: {}, filled: {}, hist: [], won: false, face: 0, moves: 0, seen: {} };
+    this.busy = false; this.changing = false; this.tweens = []; this.pvMode = null;
+    clearTimeout(this.msgT);
+    this.tLook = { x: 0, z: 0 };
+    if (this.T) {
+      this.parts.forEach((p) => this.scene.remove(p.m)); this.parts = [];
+      this.buildWorld(); this.buildDyn(); this.placePlayer(); this.fitCamera();
+    }
+    this.setState({ level: i, st: L.start, moves: 0, msgOn: false, stars: 0, starsTotal: stars.length, hintI: 0 });
+  }
+  placePlayer() {
+    const [wx, wz] = this.wp(this.g.px, this.g.pz);
+    this.player.position.set(wx, 0, wz); this.pInner.scale.setScalar(1); this.pInner.position.set(0, 0, 0); this.pInner.rotation.set(0, 0, 0);
+    this.setBody(this.g.st);
+  }
+  tile(x, z) { const r = this.g.grid[z]; if (!r || r[x] === undefined) return null; if (r[x] === ' ' && this.g.filled[x + ',' + z]) return '.'; return r[x]; }
+  toast(title, msg, ms) { clearTimeout(this.msgT); this.setState({ msgTitle: title, msg, msgOn: true }); this.msgT = setTimeout(() => this.setState({ msgOn: false }), ms || 3600); }
+  bump(msg) {
+    this.sfx('bump');
+    if (msg && (this.props.hints ?? true)) this.toast('Hmm…', msg);
+    if (this.player) { const p = this.pInner; this.tween(240, (k) => (p.position.x = Math.sin(k * Math.PI * 3) * 0.07), () => (p.position.x = 0)); }
+  }
+  snap() { const g = this.g; return { px: g.px, pz: g.pz, st: g.st, face: g.face, crates: g.crates.map((c) => ({ x: c.x, z: c.z })), filled: Object.assign({}, g.filled) }; }
+  tryMove(dx, dz) {
+    const g = this.g;
+    if (!g || this.busy || this.changing || g.won || this.state.overlay || !this.T) return;
+    const q = Math.round((this.tAz || 0) / (Math.PI / 2)) * Math.PI / 2, ca = Math.round(Math.cos(q)), sa = Math.round(Math.sin(q));
+    [dx, dz] = [dx * ca + dz * sa, -dx * sa + dz * ca];
+    g.face = Math.atan2(dx, dz);
+    const nx = g.px + dx, nz = g.pz + dz, t = this.tile(nx, nz), st = g.st;
+    if (!t || t === '#') return this.bump(null);
+    if (t === 'D' && !g.doorOpen) return this.bump('The door is locked. Something solid and heavy must press the yellow button.');
+    if (t === 'P' && st !== 'liquid') return this.bump(st === 'solid' ? 'Too stiff! Ice keeps its shape, so it can\'t squeeze into the pipe.' : 'Steam spreads out everywhere. Only water can flow through a pipe.');
+    const ci = g.crates.findIndex((c) => c.x === nx && c.z === nz), before = this.snap();
+    if (ci >= 0) {
+      if (st !== 'solid') return this.bump(st === 'liquid' ? 'Splash! Water is too soft to push. Something solid could push it…' : 'Whoosh! Steam is too light to push anything.');
+      const bx = nx + dx, bz = nz + dz, bt = this.tile(bx, bz);
+      if (!bt || '#PGDHCXF'.includes(bt) || g.crates.some((c) => c.x === bx && c.z === bz)) return this.bump('The crate won\'t go that way.');
+      g.hist.push(before);
+      const c = g.crates[ci], m = c.m, [ox, oz] = this.wp(c.x, c.z), [tx, tz] = this.wp(bx, bz);
+      this.sfx('push');
+      if (bt === ' ') {
+        g.crates.splice(ci, 1); g.filled[bx + ',' + bz] = true;
+        this.tween(180, (k) => m.position.set(ox + (tx - ox) * k, 0.4, oz + (tz - oz) * k), () => {
+          this.tween(300, (k) => (m.position.y = 0.4 - 0.81 * k), () => {
+            this.sfx('splash');
+            for (let i = 0; i < 14; i++) { const a = Math.random() * 6.28; this.spawn({ pos: this.V(tx, -0.1, tz), vel: this.V(Math.cos(a) * 1.4, 2 + Math.random() * 1.5, Math.sin(a) * 1.4), grav: -8, life: 0.6, size: 0.05, color: '#7fd6ff' }); }
+            this.toast('A bridge!', 'The crate filled the hole. Now Drip can walk across.');
+          }, (k) => k * k);
+        });
+      } else { c.x = bx; c.z = bz; this.tween(180, (k) => m.position.set(ox + (tx - ox) * k, 0.4, oz + (tz - oz) * k)); }
+    } else {
+      if (t === ' ' && st !== 'gas') return this.bump(st === 'solid' ? 'Ice would sink into the sea! Only something light could float over the gap.' : 'Water would splash into the sea! Only something light could float over the gap.');
+      g.hist.push(before);
+    }
+    this.busy = true;
+    const [fx, fz] = this.wp(g.px, g.pz), [tx, tz] = this.wp(nx, nz);
+    g.px = nx; g.pz = nz; g.moves++;
+    this.sfx('step_' + st);
+    const I = this.pInner;
+    this.tween(st === 'solid' ? 190 : 170, (k) => {
+      this.player.position.set(fx + (tx - fx) * k, 0, fz + (tz - fz) * k);
+      if (st === 'liquid') { I.position.y = Math.sin(k * Math.PI) * 0.28; I.scale.set(1 - 0.12 * Math.sin(k * Math.PI), 1 + 0.15 * Math.sin(k * Math.PI), 1 - 0.12 * Math.sin(k * Math.PI)); }
+      else if (st === 'solid') { I.position.y = Math.sin(k * Math.PI) * 0.06; I.rotation.x = Math.sin(k * Math.PI) * 0.12; }
+    }, () => { I.position.y = 0; I.rotation.x = 0; I.scale.setScalar(1); this.busy = false; this.land(); }, (k) => 1 - (1 - k) * (1 - k));
+  }
+  land() {
+    const g = this.g, ch = g.grid[g.pz][g.px], fx = this.FX[ch], key = g.px + ',' + g.pz;
+    if (g.stars.some((s) => s.x === g.px && s.z === g.pz) && !g.got[key]) {
+      g.got[key] = true; const m = this.starMeshes[key]; delete this.starMeshes[key];
+      this.sfx('star'); for (let i = 0; i < 10; i++) this.pSpark('#ffd23f');
+      if (m) this.tween(400, (k) => { m.position.y = 0.5 + k * 1.2; m.scale.setScalar(1 - k); m.rotation.y += 0.4; }, () => this.dynGroup.remove(m));
+      this.setState({ stars: Object.keys(g.got).length });
+    }
+    const wasPressed = (this.plates || []).map((p) => this.pressed(p));
+    if (fx && fx[g.st]) {
+      const [to, ck] = fx[g.st], from = g.st;
+      g.st = to; this.changing = true;
+      const [wx, wz] = this.wp(g.px, g.pz);
+      this.tLook = { x: wx * 0.6, z: wz * 0.6 }; this.prevZoom = this.tZoom; this.tZoom = Math.min(this.tZoom, 0.7);
+      this.playChange(ck, from, to, () => {
+        this.pvMode = null; this.setState({ st: to });
+        const mode = this.props.changeModal ?? 'every';
+        if (mode === 'every' || !g.seen[ck]) {
+          g.seen[ck] = true; this.chT0 = performance.now(); this.mSim = null; this.sfx('modal');
+          this.setState({ overlay: 'change', ch: ck, msgOn: false });
+        } else { this.toast(this.CH[ck].name, this.ST[from].name + ' → ' + this.ST[to].name); this.endChange(); }
+      });
+      this.pvMode = from;
+    } else if (fx && (this.props.hints ?? true)) {
+      this.toast(ch === 'H' || ch === 'X' ? 'Already steam!' : 'Already ice!', ch === 'H' || ch === 'X' ? 'Drip can\'t get any hotter than a gas here.' : 'Drip is as cold and solid as it can be.');
+    }
+    (this.plates || []).forEach((p, i) => { if (this.pressed(p) !== wasPressed[i]) this.sfx('click'); });
+    this.updateSwitches(false);
+    this.setState({ moves: g.moves });
+    if (ch === 'G' && !this.changing) {
+      if (g.st === g.L.goal) this.win();
+      else { this.sfx('wrong'); this.toast('Not yet!', 'This needs ' + this.ST[g.L.goal].name + ' (a ' + this.ST[g.L.goal].label.toLowerCase() + '). Drip is ' + this.ST[g.st].name + ' right now.'); }
+    }
+  }
+  endChange() { this.changing = false; this.tLook = { x: 0, z: 0 }; this.tZoom = this.prevZoom || 1; this.updateSwitches(false); }
+  gotIt() { this.sfx('ui'); this.setState({ overlay: null }); this.endChange(); }
+  win() {
+    const g = this.g, goal = this.goal; g.won = true;
+    this.sfx('win');
+    const [wx, wz] = this.wp(g.px, g.pz); this.tLook = { x: wx * 0.6, z: wz * 0.6 }; this.tZoom = 0.75;
+    for (let i = 0; i < 24; i++) setTimeout(() => this.pSpark(['#ffd23f', '#ff6b9a', '#4cc9f0', '#7ed957'][i % 4]), i * 40);
+    this.tween(500, (k) => { this.pInner.scale.setScalar(Math.max(0.001, 1 - k)); this.pInner.position.y = Math.sin(k * Math.PI) * 0.5; });
+    if (goal.kind === 'plant') {
+      this.tween(1000, (k) => { goal.top.rotation.z = 0.8 * (1 - k); goal.flower.scale.setScalar(Math.max(0.001, k)); goal.leafM.color.lerpColors(new this.T.Color('#b5b05a'), new this.T.Color('#3fbf4a'), k); });
+    } else if (goal.kind === 'glass') {
+      this.tween(700, (k) => goal.cube.scale.setScalar(Math.max(0.001, k)));
+    } else {
+      this.tween(900, (k) => { goal.bal.scale.setScalar(0.38 + 0.62 * k); goal.bal.position.y = 0.55 + 0.6 * k; }, () => this.tween(1400, (k) => (goal.grp.position.y = k * 2), null, (k) => k * k));
+    }
+    const done = Array.from(new Set(this.state.done.concat([g.li])));
+    try { localStorage.setItem('drip2-progress', JSON.stringify(done)); } catch (e) {}
+    setTimeout(() => { this.setState({ overlay: 'win', done, msgOn: false }); this.tLook = { x: 0, z: 0 }; this.tZoom = 1; }, 1800);
+  }
+  undo() {
+    const g = this.g; if (!g || this.busy || this.changing || g.won || !g.hist.length || !this.T) return;
+    const s = g.hist.pop();
+    Object.assign(g, { px: s.px, pz: s.pz, st: s.st, face: s.face, crates: s.crates, filled: s.filled, moves: g.moves + 1 });
+    this.tweens = []; this.buildDyn(); this.placePlayer(); this.player.rotation.y = s.face; this.updateSwitches(false);
+    this.tone(500, 300, 0.12, 'sine', 0.06);
+    this.setState({ st: g.st, moves: g.moves });
+  }
+  restart() { if (this.state.overlay === 'title' || this.changing) return; this.sfx('ui'); this.loadLevel(this.g.li); }
+  next() {
+    this.sfx('ui');
+    const n = this.g.li + 1;
+    if (n >= this.LV.length) { this.setState({ overlay: 'done' }); return; }
+    this.loadLevel(n); this.setState({ overlay: 'intro' });
+  }
+  play() { this.ac(); this.sfx('ui'); this.setState({ overlay: 'intro' }); }
+
+  renderVals() {
+    const s = this.state, L = this.LV[s.level], S = this.ST[s.st], seen = {}, legend = [];
+    L.map.join('').split('').forEach((ch) => { if (this.LEG[ch] && !seen[ch]) { seen[ch] = 1; legend.push({ color: this.LEG[ch][0], label: this.LEG[ch][1] }); } });
+    const levelDots = this.LV.map((lv, i) => {
+      const cur = i === s.level, ok = s.done.indexOf(i) >= 0;
+      return { n: i + 1, title: lv.name, bg: cur ? '#1f2a44' : ok ? '#22c55e' : '#eef1f6', fg: cur || ok ? '#ffffff' : '#5d6886', border: cur ? '3px solid #ff7a3d' : '0', onClick: () => { if (this.changing) return; this.sfx('ui'); this.loadLevel(i); this.setState({ overlay: 'intro' }); } };
+    });
+    const ch = this.CH[s.ch];
+    return {
+      mountRef: this.mountRef, pvRef: this.pvRef, cvRef: this.cvRef,
+      levelTag: 'Island ' + (s.level + 1) + ' of ' + this.LV.length,
+      levelName: L.name, goalText: this.GOALS[L.kind], goalStateLabel: this.ST[L.goal].name + ' · ' + this.ST[L.goal].label.toLowerCase(), goalColor: this.ST[L.goal].color,
+      starsText: s.stars + ' / ' + s.starsTotal, legend, levelDots,
+      stLabel: S.name + ' · ' + S.label.toLowerCase(), stColor: S.color, stDesc: S.desc, showPV: this.props.particleView ?? true, showHint: this.props.hints ?? true,
+      msgTitle: s.msgTitle, msg: s.msg, msgOpacity: s.msgOn ? 1 : 0,
+      isTitle: s.overlay === 'title', isIntro: s.overlay === 'intro', isWin: s.overlay === 'win', isDone: s.overlay === 'done', isChange: s.overlay === 'change',
+      introText: L.intro, conceptName: L.concept, factText: L.fact, movesText: 'Solved in ' + s.moves + ' moves',
+      chName: ch.name, chColor: ch.color, chText: ch.text, chEx: ch.ex,
+      chFrom: this.ST[ch.from].name + ' · ' + this.ST[ch.from].label.toLowerCase(), chTo: this.ST[ch.to].name + ' · ' + this.ST[ch.to].label.toLowerCase(),
+      chFromColor: this.ST[ch.from].color, chToColor: this.ST[ch.to].color, chTemp: ch.hot ? 'Heat added — hotter!' : 'Heat taken away — colder!',
+      summary: [{ name: 'Melting', change: 'Solid → Liquid' }, { name: 'Freezing', change: 'Liquid → Solid' }, { name: 'Evaporation', change: 'Liquid → Gas' }, { name: 'Condensation', change: 'Gas → Liquid' }, { name: 'Sublimation', change: 'Solid → Gas' }, { name: 'Deposition', change: 'Gas → Solid' }],
+      soundLabel: s.muted ? 'Sound off' : 'Sound on', musicLabel: s.music ? 'Music on' : 'Music off',
+      onHint: () => { const h = L.hints; this.sfx('hint'); this.toast('Hint ' + ((s.hintI % h.length) + 1) + ' of ' + h.length, h[s.hintI % h.length], 5500); this.setState({ hintI: s.hintI + 1 }); },
+      onUndo: () => this.undo(), onRestart: () => this.restart(),
+      onView: () => { this.sfx('ui'); this.tAz = Math.round(this.tAz / (2 * Math.PI)) * 2 * Math.PI; this.tEl = 1.02; this.tZoom = 1; },
+      onSound: () => { const m = !s.muted; this.setState({ muted: m }); if (!m) setTimeout(() => this.sfx('ui'), 0); },
+      onMusic: () => { const m = !s.music; this.ac(); this.setState({ music: m }); this.toggleMusic(m); },
+      isHelp: s.overlay === 'help',
+      onHelp: () => { if (this.changing || s.overlay === 'help') return; this.sfx('ui'); this.prevOverlay = s.overlay; this.setState({ overlay: 'help' }); },
+      onCloseHelp: () => { this.sfx('ui'); this.setState({ overlay: this.prevOverlay ?? null }); },
+      onPlay: () => this.play(), onGo: () => { this.sfx('ui'); this.setState({ overlay: null }); }, onGotIt: () => this.gotIt(),
+      onNext: () => this.next(), onReplay: () => { this.sfx('ui'); this.loadLevel(s.level); this.setState({ overlay: null }); },
+      onAgain: () => { this.sfx('ui'); this.loadLevel(0); this.setState({ overlay: 'intro' }); },
+      up: () => this.tryMove(0, -1), down: () => this.tryMove(0, 1), left: () => this.tryMove(-1, 0), right: () => this.tryMove(1, 0)
+    };
+  }
+}
+</script>
+</body>
+</html>

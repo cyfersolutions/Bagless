@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#8fd8ff;font-family:'Fredoka',system-ui,sans-serif;-webkit-user-select:none;user-select:none;} a{color:#2563d9;} a:hover{color:#1742a0;} button{font-family:inherit;cursor:pointer;} input::placeholder{color:#a3acc2;}</style>
+</helmet>
+<div style="position:fixed;inset:0;overflow:hidden;color:#1f2a44;">
+  <div ref="{{ mountRef }}" style="position:absolute;inset:0;"></div>
+
+  <div style="position:absolute;top:14px;left:14px;right:14px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;pointer-events:none;flex-wrap:wrap;">
+    <div style="display:flex;gap:10px;pointer-events:auto;">
+      <button onClick="{{ onHome }}" aria-label="Home" style="border:none;background:#ffffff;color:#1f2a44;border-radius:18px;padding:10px 14px;font-size:16px;font-weight:700;box-shadow:0 5px 0 rgba(31,42,68,.2);" style-active="transform:translateY(4px);box-shadow:0 1px 0 rgba(31,42,68,.2);">Home</button>
+      <button onClick="{{ onRepeat }}" style="border:none;background:#ffd23f;color:#1f2a44;border-radius:18px;padding:10px 14px;font-size:16px;font-weight:700;box-shadow:0 5px 0 #c99a00;" style-active="transform:translateY(4px);box-shadow:0 1px 0 #c99a00;">Say it again</button>
+    </div>
+    <sc-if value="{{ isGame }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;gap:6px;align-items:center;pointer-events:auto;">
+      <sc-for list="{{ steps }}" as="s" hint-placeholder-count="3">
+        <span style="border-radius:999px;padding:7px 13px;font-size:15px;font-weight:700;background:{{ s.bg }};color:{{ s.fg }};box-shadow:0 4px 0 rgba(31,42,68,.12);">{{ s.label }}</span>
+      </sc-for>
+      <span style="border-radius:999px;padding:7px 13px;font-size:15px;font-weight:700;background:#fff3c4;color:#b7791f;box-shadow:0 4px 0 rgba(31,42,68,.12);">★ {{ score }}</span>
+      <span style="border-radius:999px;padding:7px 13px;font-size:15px;font-weight:700;background:#ffffff;color:#3c4766;box-shadow:0 4px 0 rgba(31,42,68,.12);">{{ leftText }}</span>
+    </div>
+    </sc-if>
+    <div style="display:flex;gap:8px;pointer-events:auto;">
+      <button onClick="{{ onVoice }}" title="Voice settings" style="border:none;background:#d6c8ff;color:#1f2a44;border-radius:18px;padding:10px 14px;font-size:15px;font-weight:700;box-shadow:0 5px 0 #9d86e8;white-space:nowrap;" style-active="transform:translateY(4px);box-shadow:0 1px 0 #9d86e8;">Voice</button>
+      <button onClick="{{ onSound }}" style="border:none;background:#b8f2c9;color:#1f2a44;border-radius:18px;padding:10px 14px;font-size:15px;font-weight:700;box-shadow:0 5px 0 #6cc98a;" style-active="transform:translateY(4px);box-shadow:0 1px 0 #6cc98a;">{{ soundLabel }}</button>
+      <button onClick="{{ onMusic }}" style="border:none;background:#ffd6a5;color:#1f2a44;border-radius:18px;padding:10px 14px;font-size:15px;font-weight:700;box-shadow:0 5px 0 #e0a35e;" style-active="transform:translateY(4px);box-shadow:0 1px 0 #e0a35e;">{{ musicLabel }}</button>
+    </div>
+  </div>
+
+  <div style="position:absolute;top:92px;left:50%;transform:translateX(-50%);width:min(760px,calc(100vw - 40px));z-index:1;display:flex;justify-content:center;pointer-events:none;opacity:{{ capOpacity }};transition:opacity .3s;">
+    <div style="background:#ffffff;border-radius:28px;padding:14px 28px;font-size:30px;font-weight:600;line-height:1.25;text-align:center;box-shadow:0 6px 0 rgba(31,42,68,.14),0 16px 34px rgba(31,42,68,.16);text-wrap:balance;">{{ caption }}</div>
+  </div>
+
+  <sc-if value="{{ isEnd }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;bottom:26px;left:50%;transform:translateX(-50%);display:flex;gap:14px;flex-wrap:wrap;justify-content:center;">
+      <button onClick="{{ onAgain }}" style="border:none;background:#ff7a3d;color:#fff;border-radius:24px;padding:16px 36px;font-size:28px;font-weight:700;box-shadow:0 7px 0 #c4501b;" style-active="transform:translateY(6px);box-shadow:0 1px 0 #c4501b;">Play again</button>
+      <button onClick="{{ onNewPal }}" style="border:none;background:#ffffff;color:#1f2a44;border-radius:24px;padding:16px 30px;font-size:26px;font-weight:700;box-shadow:0 7px 0 rgba(31,42,68,.2);" style-active="transform:translateY(6px);box-shadow:0 1px 0 rgba(31,42,68,.2);">New friend</button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ vsOpen }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;inset:0;background:rgba(20,40,90,.4);display:flex;align-items:center;justify-content:center;padding:20px;z-index:5;">
+      <div style="background:#ffffff;border-radius:30px;padding:26px 30px;width:min(520px,100%);box-sizing:border-box;box-shadow:0 8px 0 rgba(31,42,68,.16),0 30px 60px rgba(20,40,90,.3);display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <div style="font-size:32px;font-weight:700;color:#2563d9;">Voice settings</div>
+          <button onClick="{{ onClose11 }}" aria-label="Close" style="border:none;background:#eef1f6;color:#1f2a44;border-radius:50%;width:44px;height:44px;font-size:20px;font-weight:700;">✕</button>
+        </div>
+        <div style="font-size:16px;line-height:1.4;color:#3c4766;">For a real, natural voice, paste your ElevenLabs API key. It is saved only on this computer.</div>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:700;color:#5d6886;">ElevenLabs API key
+          <input type="password" value="{{ k11 }}" onChange="{{ onK11 }}" placeholder="sk_…" style="font-family:inherit;font-size:17px;padding:10px 14px;border-radius:14px;border:2px solid #d6dbe6;outline:none;"></input>
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:700;color:#5d6886;">Voice ID (optional — empty uses Rachel)
+          <input type="text" value="{{ v11 }}" onChange="{{ onV11 }}" placeholder="21m00Tcm4TlvDq8ikWAM" style="font-family:inherit;font-size:17px;padding:10px 14px;border-radius:14px;border:2px solid #d6dbe6;outline:none;"></input>
+        </label>
+        <div style="font-size:15px;min-height:20px;color:#2a7a3c;font-weight:600;">{{ vsMsg }}</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button onClick="{{ onSave11 }}" style="border:none;background:#22c55e;color:#fff;border-radius:16px;padding:12px 22px;font-size:18px;font-weight:700;box-shadow:0 5px 0 #15803d;" style-active="transform:translateY(4px);box-shadow:0 1px 0 #15803d;">Save &amp; test</button>
+          <button onClick="{{ onUse11Off }}" style="border:none;background:#eef1f6;color:#1f2a44;border-radius:16px;padding:12px 18px;font-size:16px;font-weight:600;box-shadow:0 5px 0 rgba(31,42,68,.18);">Use computer voice</button>
+          <button onClick="{{ onNextLocal }}" style="border:none;background:#eef1f6;color:#1f2a44;border-radius:16px;padding:12px 18px;font-size:16px;font-weight:600;box-shadow:0 5px 0 rgba(31,42,68,.18);">Next computer voice</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isTitle }}" hint-placeholder-val="{{ true }}">
+    <div style="position:absolute;inset:0;background:rgba(20,40,90,.25);display:flex;align-items:center;justify-content:center;padding:20px;">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center;">
+        <div style="font-size:clamp(52px,10vw,104px);font-weight:700;line-height:.95;color:#ffffff;text-shadow:0 6px 0 #ff7a3d,0 14px 30px rgba(20,40,90,.35);">Sorting Station</div>
+        <div style="font-size:26px;font-weight:600;color:#ffffff;background:rgba(31,42,68,.55);border-radius:999px;padding:8px 22px;white-space:nowrap;">Drop each thing in the right letter bin</div>
+        <button onClick="{{ onStart }}" aria-label="Play" style="margin-top:10px;border:none;width:170px;height:170px;border-radius:50%;background:#22c55e;color:#fff;font-size:44px;font-weight:700;box-shadow:0 10px 0 #15803d,0 20px 40px rgba(20,40,90,.3);" style-active="transform:translateY(8px);box-shadow:0 2px 0 #15803d;">Play</button>
+        <div style="font-size:18px;color:#ffffff;font-weight:600;text-shadow:0 2px 6px rgba(20,40,90,.5);">Turn the sound on — your friend will talk to you!</div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;letters&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Teacher&quot;},&quot;beltSpeed&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;slow&quot;,&quot;normal&quot;],&quot;default&quot;:&quot;normal&quot;,&quot;tsType&quot;:&quot;'slow' | 'normal'&quot;,&quot;section&quot;:&quot;Teacher&quot;},&quot;voice&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Teacher&quot;}}">
+class Component extends DCLogic {
+  state = { screen: 'title', caption: '', capOn: false, muted: false, music: false, voiceName: 'Default', vsOpen: false, k11: '', v11: '', vsMsg: '', round: 1, score: 0, end: false, left: 8 };
+  mountRef = React.createRef();
+  ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+  NAME = { A: 'ay', B: 'bee', C: 'see', D: 'dee', E: 'ee', F: 'eff', G: 'jee', H: 'aitch', I: 'eye', J: 'jay', K: 'kay', L: 'ell', M: 'em', N: 'en', O: 'oh', P: 'pee', Q: 'cue', R: 'ar', S: 'ess', T: 'tee', U: 'you', V: 'vee', W: 'double you', X: 'ex', Y: 'why', Z: 'zee' };
+  WORD = { A: 'apple', B: 'ball', C: 'cake', D: 'duck', E: 'egg', F: 'fish', G: 'gift', H: 'hat', I: 'igloo', J: 'jam', K: 'kite', L: 'lollipop', M: 'moon', N: 'nest', O: 'octopus', P: 'pear', Q: 'queen', R: 'rocket', S: 'sun', T: 'tree', U: 'umbrella', V: 'van', W: 'watermelon', X: 'xylophone', Y: 'yo-yo', Z: 'zero' };
+  COLORS = ['#ff6b6b', '#ffa94d', '#fcc419', '#51cf66', '#339af0', '#845ef7', '#f06595', '#22b8cf'];
+  PAL = { bunny: 'Bunny', bear: 'Bear', kitty: 'Kitty', duck: 'Duckling' };
+    // ---------- voice & sound ----------
+  pickVoice() {
+    const vs = (window.speechSynthesis && window.speechSynthesis.getVoices()) || [];
+    const sc = (v) => (/^en/i.test(v.lang) ? 10 : -100) + (/natural|neural/i.test(v.name) ? 40 : 0) + (/online/i.test(v.name) ? 3 : 0) + (/google/i.test(v.name) ? 4 : 0) + (/premium|enhanced|siri/i.test(v.name) ? 7 : 0)
+      + (/samantha|aria|jenny|ava|allison|susan|zira|karen|moira|serena|libby|sonia|emma|female|michelle|ana\b|maisie|clara/i.test(v.name) ? 3 : 0) + (/en[-_](us|gb)/i.test(v.lang) ? 1 : 0)
+      - (/compact|eloquence|novelty|bad news|bells|bubbles|cellos|whisper|zarvox|trinoids|organ|albert|jester|wobble|boing|grandpa|grandma|rocko|shelley|flo|reed|sandy|eddy/i.test(v.name) ? 60 : 0);
+    this.voices = vs.filter((v) => sc(v) > 0).sort((a, b) => sc(b) - sc(a));
+    let name = null; try { name = localStorage.getItem('picnic-pals-voice'); } catch (e) {}
+    const v = this.voices.find((x) => x.name === name) || this.voices[0] || null;
+    this.setState({ voiceName: v ? this.shortName(v.name) : 'Default' });
+    return v;
+  }
+  shortName(n) { return n.replace(/Microsoft |Google |\(.*?\)| Online| - .*$/g, '').replace(/\s+/g, ' ').trim().slice(0, 20); }
+  cycleVoice() {
+    if (!this.voices || !this.voices.length) { this.voice = this.pickVoice(); if (!this.voices || !this.voices.length) return; }
+    const i = this.voices.indexOf(this.voice), v = this.voices[(i + 1) % this.voices.length];
+    this.voice = v; this.userPicked = true; try { localStorage.setItem('picnic-pals-voice', v.name); } catch (e) {}
+    this.setState({ voiceName: this.shortName(v.name) });
+    const keep = [this.lastCap, this.lastSpeech];
+    this.say('Hi! Do you like my voice?'); this.lastCap = keep[0]; this.lastSpeech = keep[1];
+  }
+  isNat(v) { return !!v && /natural|neural|premium|enhanced|siri|google/i.test(v.name); }
+  goodVoices() {
+    const bad = /compact|eloquence|novelty|bad news|bells|bubbles|cellos|whisper|zarvox|trinoids|organ|albert|jester|wobble|boing|grandpa|grandma|rocko|shelley|flo\b|reed|sandy|eddy/i;
+    return ((window.speechSynthesis && window.speechSynthesis.getVoices()) || []).filter((v) => /^en/i.test(v.lang) && !bad.test(v.name));
+  }
+  VPREF = {
+    bunny: ['Ana', 'Maisie', 'Jenny', 'Aria', 'Emma', 'Samantha', 'Google US English'],
+    kitty: ['Emma', 'Jenny', 'Sonia', 'Libby', 'Aria', 'Ava', 'Karen', 'Google UK English Female', 'Samantha'],
+    duck: ['Maisie', 'Ana', 'Michelle', 'Jenny', 'Moira', 'Tessa', 'Samantha'],
+    bear: ['Guy', 'Christopher', 'Davis', 'Andrew', 'Brian', 'Eric', 'Roger', 'Ryan', 'Thomas', 'Google UK English Male', 'Daniel', 'Alex', 'Fred']
+  };
+  palVoice(kind) {
+    this._pv = this._pv || {}; if (this._pv[kind] !== undefined) return this._pv[kind];
+    const vs = this.goodVoices(), nat = vs.filter((v) => this.isNat(v)), pool = nat.length ? nat.concat(vs) : vs;
+    let v = null; for (const n of this.VPREF[kind] || []) { v = pool.find((x) => x.name.indexOf(n) >= 0); if (v) break; }
+    return (this._pv[kind] = v || null);
+  }
+  voiceCfg() {
+    const k = this.palKind, base = ({ bunny: { pitch: 1.9, rate: 1.0 }, bear: { pitch: 0.5, rate: 0.82 }, kitty: { pitch: 1.55, rate: 0.96 }, duck: { pitch: 1.8, rate: 1.12 } })[k] || { pitch: 1.05, rate: 0.92 };
+    const v = (k && !this.userPicked && this.palVoice(k)) || this.voice;
+    const nat = this.isNat(v), pitch = nat ? 1 + (base.pitch - 1) * 0.45 : base.pitch;
+    return { voice: v, pitch: Math.max(0.1, Math.min(2, pitch)), rate: base.rate };
+  }
+  later(fn, ms) { const tk = this.token; return setTimeout(() => { if (tk === this.token) fn(); }, ms); }
+  say(cap, cb, speech) {
+    const tk = this.token; let done = false;
+    const fin = () => { if (done) return; done = true; clearTimeout(this.sayT); if (cb && tk === this.token) cb(); };
+    this.lastCap = cap; this.lastSpeech = speech || cap;
+    this.setState({ caption: cap, capOn: true });
+    const synth = window.speechSynthesis, text = (speech || cap).replace(/[“”"]/g, '');
+    this.stopAudio();
+    if (!this.state.muted && (this.props.voice ?? true) && this.el11.key) {
+      this.sayT = setTimeout(fin, 4000 + text.length * 120);
+      this.tts11(text).then((url) => {
+        if (done || tk !== this.token) return;
+        const a = new Audio(url); this.audio = a; a.onended = () => setTimeout(fin, 200); a.onerror = () => setTimeout(fin, 200);
+        clearTimeout(this.sayT); this.sayT = setTimeout(fin, 15000);
+        a.play().catch(() => this.speakLocal(text, fin));
+      }).catch(() => { if (!done && tk === this.token) { clearTimeout(this.sayT); this.speakLocal(text, fin); } });
+      return;
+    }
+    this.speakLocal(text, fin);
+  }
+  stopAudio() { if (this.audio) { try { this.audio.pause(); } catch (e) {} this.audio = null; } }
+  get el11() { if (!this._e11) { let key = '', vid = ''; try { key = localStorage.getItem('picnic-pals-11k') || ''; vid = localStorage.getItem('picnic-pals-11v') || ''; } catch (e) {} this._e11 = { key, vid: vid || this.V11 }; } return this._e11; }
+  V11 = '21m00Tcm4TlvDq8ikWAM';
+  tts11(text) {
+    const e = this.el11, ck = e.vid + '|' + text; this.c11 = this.c11 || {};
+    if (this.c11[ck]) return this.c11[ck];
+    const pr = fetch('https://api.elevenlabs.io/v1/text-to-speech/' + encodeURIComponent(e.vid) + '?output_format=mp3_44100_64', {
+      method: 'POST', headers: { 'xi-api-key': e.key, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
+      body: JSON.stringify({ text, model_id: 'eleven_flash_v2_5', voice_settings: { stability: 0.45, similarity_boost: 0.8, style: 0.35, use_speaker_boost: true } })
+    }).then((r) => { if (!r.ok) throw new Error('11labs ' + r.status); return r.blob(); }).then((b) => URL.createObjectURL(b));
+    pr.catch((err) => { delete this.c11[ck]; this.err11 = String(err && err.message || err); });
+    return (this.c11[ck] = pr);
+  }
+  speakLocal(text, fin) {
+    const synth = window.speechSynthesis;
+    if (!synth || this.state.muted || !(this.props.voice ?? true)) { this.sayT = setTimeout(fin, 900 + text.length * 55); return; }
+    try {
+      synth.cancel();
+      const u = new SpeechSynthesisUtterance(text), vc = this.voiceCfg(); u.rate = vc.rate; u.pitch = vc.pitch; u.lang = 'en-US';
+      if (vc.voice) { u.voice = vc.voice; u.lang = vc.voice.lang; }
+      u.onend = () => setTimeout(fin, 250); u.onerror = () => setTimeout(fin, 250);
+      this.utter = u; synth.speak(u);
+      this.sayT = setTimeout(fin, 2500 + text.length * 110);
+    } catch (e) { this.sayT = setTimeout(fin, 900 + text.length * 55); }
+  }
+  repeat() { if (this.lastCap) { this.sfx('tap'); this.say(this.lastCap, null, this.lastSpeech); } }
+  ac() {
+    if (!this._ac) {
+      try {
+        const a = (this._ac = new (window.AudioContext || window.webkitAudioContext)());
+        this.master = a.createGain(); this.master.gain.value = 0.7; this.master.connect(a.destination);
+        const b = a.createBuffer(1, a.sampleRate * 2, a.sampleRate), d = b.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.nbuf = b;
+      } catch (e) { return null; }
+    }
+    if (this._ac.state === 'suspended') this._ac.resume();
+    return this._ac;
+  }
+  tone(f1, f2, dur, type, vol, delay) {
+    if (this.state.muted) return; const a = this.ac(); if (!a) return;
+    const n = a.currentTime + (delay || 0), o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f1, n); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2 || f1), n + dur);
+    g.gain.setValueAtTime(0.0001, n); g.gain.exponentialRampToValueAtTime(vol || 0.1, n + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, n + dur);
+    o.connect(g); g.connect(this.master); o.start(n); o.stop(n + dur + 0.05);
+  }
+  noise(dur, ft, f1, f2, vol, delay) {
+    if (this.state.muted) return; const a = this.ac(); if (!a) return;
+    const n = a.currentTime + (delay || 0), s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    s.buffer = this.nbuf; s.loop = true; f.type = ft; f.frequency.setValueAtTime(f1, n); f.frequency.exponentialRampToValueAtTime(Math.max(20, f2), n + dur);
+    g.gain.setValueAtTime(0.0001, n); g.gain.exponentialRampToValueAtTime(vol || 0.1, n + Math.min(0.05, dur / 3)); g.gain.exponentialRampToValueAtTime(0.0001, n + dur);
+    s.connect(f); f.connect(g); g.connect(this.master); s.start(n, Math.random()); s.stop(n + dur + 0.05);
+  }
+  sfx(name, n) {
+    const t = this.tone.bind(this), nz = this.noise.bind(this);
+    switch (name) {
+      case 'tap': t(660, 880, 0.08, 'sine', 0.08); break;
+      case 'rise': t(300, 700, 0.25, 'sine', 0.06); nz(0.2, 'lowpass', 600, 200, 0.06); break;
+      case 'yay': [523, 659, 784, 1046].forEach((f, i) => t(f, f, 0.22, 'triangle', 0.1, i * 0.08)); nz(0.5, 'highpass', 4000, 8000, 0.03, 0.2); break;
+      case 'boing': t(300, 140, 0.25, 'sine', 0.12); t(150, 300, 0.2, 'sine', 0.06, 0.12); break;
+      case 'pop': nz(0.12, 'bandpass', 2000, 600, 0.3); t(900, 200, 0.1, 'square', 0.05); break;
+      case 'collect': t(500, 1500, 0.35, 'sine', 0.07); t(1568, 1568, 0.3, 'triangle', 0.06, 0.3); break;
+      case 'count': { const f = [0, 523, 587, 659, 698, 784, 880, 988, 1046, 1175, 1318][Math.min(10, n || 1)]; t(f, f, 0.25, 'triangle', 0.1); t(f * 2, f * 2, 0.15, 'sine', 0.03, 0.03); break; }
+      case 'plop': t(400, 160, 0.14, 'sine', 0.12); break;
+      case 'whoosh': nz(0.45, 'bandpass', 400, 2000, 0.1); break;
+      case 'party': [523, 659, 784, 1046, 784, 1046, 1318].forEach((f, i) => t(f, f, 0.25, 'triangle', 0.09, i * 0.12)); for (let i = 0; i < 6; i++) nz(0.12, 'bandpass', 3000, 1000, 0.15, 0.2 + i * 0.15); break;
+      case 'hop': t(380, 760, 0.12, 'sine', 0.08); break;
+      case 'splash': nz(0.45, 'lowpass', 2200, 300, 0.22); t(500, 150, 0.2, 'sine', 0.1); for (let i = 0; i < 4; i++) t(1100 + Math.random() * 800, 600, 0.07, 'sine', 0.05, 0.12 + i * 0.07); break;
+      case 'reel': for (let i = 0; i < 8; i++) nz(0.03, 'highpass', 3000, 2500, 0.08, i * 0.05); break;
+      case 'ribbit': t(180, 140, 0.09, 'square', 0.06); t(220, 160, 0.12, 'square', 0.06, 0.12); break;
+      case 'boing2': t(200, 600, 0.15, 'sine', 0.1); t(600, 300, 0.2, 'sine', 0.06, 0.12); break;
+    }
+  }
+  toggleMusic(on) {
+    clearInterval(this.musicT); if (!on) return;
+    const mel = [784, 659, 523, 659, 784, 784, 784, 0, 698, 587, 494, 587, 698, 698, 698, 0], bass = [262, 196, 175, 196]; let i = 0;
+    this.musicT = setInterval(() => {
+      if (this.state.muted) return;
+      const f = mel[i % mel.length]; if (f) this.tone(f, f, 0.35, 'triangle', 0.022);
+      if (i % 4 === 0) this.tone(bass[(i / 4) % 4], 0, 0.9, 'sine', 0.035);
+      i++;
+    }, 300);
+  }
+
+  mat(c, o) { this.mc = this.mc || {}; if (o) return new this.T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.5 }, o)); return this.mc[c] || (this.mc[c] = new this.T.MeshStandardMaterial({ color: c, roughness: 0.5 })); }
+  glowTex() {
+    if (this._gt) return this._gt; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    return (this._gt = new this.T.CanvasTexture(c));
+  }
+  blockMat(ch, color) {
+    this.bm = this.bm || {}; const k = ch + color; if (this.bm[k]) return this.bm[k];
+    const c = document.createElement('canvas'), S = 256; c.width = c.height = S; const x = c.getContext('2d');
+    x.fillStyle = color; x.fillRect(0, 0, S, S);
+    x.fillStyle = 'rgba(255,255,255,.28)'; x.beginPath(); x.roundRect(14, 14, S - 28, S - 28, 36); x.fill();
+    x.fillStyle = color; x.beginPath(); x.roundRect(26, 26, S - 52, S - 52, 28); x.fill();
+    x.font = '700 ' + (ch.length > 1 ? 130 : 170) + 'px Fredoka, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillStyle = 'rgba(0,0,0,.22)'; x.fillText(ch, S / 2 + 4, S / 2 + 14);
+    x.fillStyle = '#ffffff'; x.fillText(ch, S / 2, S / 2 + 8);
+    const t = new this.T.CanvasTexture(c); t.colorSpace = this.T.SRGBColorSpace; t.anisotropy = 8;
+    return (this.bm[k] = new this.T.MeshStandardMaterial({ map: t, roughness: 0.45 }));
+  }
+  A(g, geo, c, x, y, z, s) { const m = new this.T.Mesh(geo, typeof c === 'string' ? this.mat(c) : c); m.position.set(x || 0, y || 0, z || 0); if (s) m.scale.set(s[0], s[1], s[2]); m.castShadow = true; g.add(m); return m; }
+  tween(dur, fn, done, ease, delay) {
+    const tw = { t0: performance.now() + (delay || 0), dur, fn, done, ease: ease || ((k) => k) }; this.tweens.push(tw); return tw;
+  }
+  back(k) { return 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2); }
+  easeIO(k) { return k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; }
+  makePal(kind) {
+    const T = this.T, root = new T.Group(), g = new T.Group(); root.add(g);
+    const A = (geo, c, x, y, z, s) => this.A(g, geo, c, x, y, z, s), S = (r) => new T.SphereGeometry(r, 24, 18);
+    const col = { bunny: ['#ffffff', '#ffd6e2'], bear: ['#b07a4f', '#ecc9a2'], kitty: ['#ffa94d', '#fff0d9'], duck: ['#ffd43b', '#fff3bf'] }[kind];
+    A(S(0.42), col[0], 0, 0.46, 0, [1, 1.05, 0.95]);
+    A(S(0.3), col[1], 0, 0.42, 0.2, [1, 1, 0.6]);
+    const head = new T.Group(); head.position.y = 1.08; g.add(head);
+    const H = (geo, c, x, y, z, s) => this.A(head, geo, c, x, y, z, s);
+    H(S(0.37), col[0], 0, 0, 0);
+    [-1, 1].forEach((s) => {
+      const eye = new T.Group(); eye.position.set(0.13 * s, 0.04, 0.31); head.add(eye);
+      this.A(eye, S(0.075), '#1f2a44', 0, 0, 0, [1, 1.15, 0.6]); this.A(eye, S(0.024), '#ffffff', 0.025, 0.035, 0.04);
+      this.eyes.push(eye);
+      H(S(0.06), '#ff8fb0', 0.23 * s, -0.08, 0.27, [1, 0.6, 0.4]);
+      A(S(0.12), kind === 'duck' ? '#ff922b' : col[0], 0.18 * s, 0.07, 0.12, [1, 0.5, 1.3]);
+      A(new T.CapsuleGeometry(0.08, 0.2, 4, 10), col[0], 0.42 * s, 0.5, 0.02).rotation.z = 0.5 * s;
+    });
+    const mouth = H(new T.TorusGeometry(0.05, 0.013, 8, 16, Math.PI), '#1f2a44', 0, -0.13, 0.34); mouth.rotation.z = Math.PI;
+    if (kind === 'bunny') {
+      [-1, 1].forEach((s) => { const e = H(new T.CapsuleGeometry(0.08, 0.42, 4, 12), '#ffffff', 0.14 * s, 0.5, -0.02); e.rotation.z = -0.15 * s; const inn = this.A(e, new T.CapsuleGeometry(0.045, 0.32, 4, 10), '#ffb3c7', 0, 0, 0.045); });
+      H(S(0.045), '#ff6b9a', 0, -0.05, 0.36); A(S(0.11), '#ffffff', 0, 0.35, -0.42);
+    } else if (kind === 'bear') {
+      [-1, 1].forEach((s) => { H(S(0.12), col[0], 0.27 * s, 0.27, 0); H(S(0.07), col[1], 0.27 * s, 0.27, 0.06); });
+      H(S(0.15), col[1], 0, -0.08, 0.27, [1.1, 0.8, 0.7]); H(S(0.05), '#3b2a1a', 0, -0.03, 0.39);
+    } else if (kind === 'kitty') {
+      [-1, 1].forEach((s) => { const e = H(new T.ConeGeometry(0.13, 0.24, 4), col[0], 0.2 * s, 0.33, 0); e.rotation.z = -0.25 * s; H(new T.ConeGeometry(0.07, 0.14, 4), '#ffb3c7', 0.19 * s, 0.31, 0.05).rotation.z = -0.25 * s;
+        for (let j = 0; j < 2; j++) { const w = H(new T.CylinderGeometry(0.006, 0.006, 0.22, 4), '#1f2a44', 0.2 * s, -0.06 - j * 0.04, 0.33); w.rotation.z = Math.PI / 2 + (j ? -0.15 : 0.1) * s; } });
+      H(S(0.04), '#ff6b9a', 0, -0.05, 0.36);
+      const tail = A(new T.CapsuleGeometry(0.06, 0.5, 4, 10), col[0], 0.25, 0.45, -0.38); tail.rotation.z = -0.6; tail.rotation.x = -0.4;
+      [-0.12, 0.12].forEach((x) => A(S(0.1), '#ff922b', x, 0.62, 0.36, [1, 0.25, 0.4]));
+    } else {
+      H(S(0.14), '#ff922b', 0, -0.06, 0.34, [1.2, 0.45, 0.9]); H(S(0.08), col[0], 0.02, 0.38, 0, [1, 1.4, 1]);
+    }
+    if (kind !== 'kitty') [-0.12, 0.12].forEach((x) => A(S(0.1), kind === 'duck' ? '#ff922b' : col[1], x, 0.62, 0.36, [1, 0.25, 0.4]));
+    root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    return { root, g, head };
+  }
+  palJump(big) {
+    if (!this.pal) return; const g = this.pal.g; this.sfx('hop');
+    this.tween(big ? 700 : 420, (k) => { g.position.y = Math.sin(k * Math.PI) * (big ? 0.7 : 0.35); if (big) g.rotation.y = k * Math.PI * 2; g.scale.set(1 + 0.1 * Math.sin(k * Math.PI * 2), 1 - 0.08 * Math.sin(k * Math.PI * 2), 1); }, () => { g.position.y = 0; g.rotation.y = 0; g.scale.setScalar(1); });
+  }
+  palTilt() { if (!this.pal) return; const h = this.pal.head; this.tween(700, (k) => (h.rotation.z = Math.sin(k * Math.PI) * 0.3)); }
+  makeObj(L) {
+    const T = this.T, g = new T.Group(), A = (geo, c, x, y, z, s) => this.A(g, geo, c, x, y, z, s);
+    const S = (r) => new T.SphereGeometry(r, 24, 16), C = (a, b, h, n) => new T.CylinderGeometry(a, b, h, n || 24), K = (r, h, n) => new T.ConeGeometry(r, h, n || 20), B = (w, h, d) => new T.BoxGeometry(w, h, d), O = (R, r, arc) => new T.TorusGeometry(R, r, 12, 32, arc || Math.PI * 2);
+    const eyes = (y, z, sp) => [-1, 1].forEach((k) => A(S(0.04), '#1f2a44', k * (sp || 0.09), y, z));
+    switch (L) {
+      case 'A': A(S(0.32), '#ff4d4d', 0, 0.32, 0, [1, 0.92, 1]); A(C(0.025, 0.03, 0.16), '#7a4a2a', 0, 0.66, 0); A(S(0.1), '#3fbf4a', 0.1, 0.66, 0, [1, 0.4, 0.6]).rotation.z = -0.5; break;
+      case 'B': ['#ff4d4d', '#ffd23f', '#339af0', '#ffffff'].forEach((c, i) => A(new T.SphereGeometry(0.32, 24, 16, i * Math.PI / 2, Math.PI / 2), c, 0, 0.32, 0)); break;
+      case 'C': A(C(0.36, 0.36, 0.26), '#ffb3c7', 0, 0.13, 0); A(C(0.365, 0.365, 0.05), '#ffffff', 0, 0.27, 0); A(C(0.27, 0.27, 0.2), '#ff8fab', 0, 0.38, 0); A(C(0.275, 0.275, 0.04), '#ffffff', 0, 0.49, 0); A(S(0.07), '#e03131', 0, 0.56, 0); A(C(0.02, 0.02, 0.16), '#74c0fc', 0.12, 0.58, 0); break;
+      case 'D': A(S(0.3), '#ffd43b', 0, 0.3, 0, [1.2, 0.85, 1]); A(S(0.2), '#ffd43b', 0.18, 0.6, 0.05); A(K(0.07, 0.18), '#ff922b', 0.4, 0.58, 0.05).rotation.z = -Math.PI / 2; A(S(0.04), '#1f2a44', 0.26, 0.66, 0.2); A(S(0.04), '#1f2a44', 0.26, 0.66, -0.1); A(S(0.15), '#fcc419', -0.05, 0.36, 0.26, [1, 0.6, 0.4]); break;
+      case 'E': A(S(0.26), '#fff4e0', 0, 0.34, 0, [1, 1.3, 1]); A(S(0.05), '#ffd8a8', 0.12, 0.44, 0.2); A(S(0.04), '#ffd8a8', -0.1, 0.3, 0.22); break;
+      case 'F': A(S(0.26), '#ff922b', 0, 0.4, 0, [1.5, 1, 0.6]); A(K(0.2, 0.3), '#ff6b00', -0.5, 0.4, 0).rotation.z = -Math.PI / 2; A(S(0.05), '#1f2a44', 0.24, 0.46, 0.14); A(S(0.09), '#ffa94d', 0, 0.66, 0, [1.4, 0.5, 0.3]); A(S(0.05), '#ffffff', 0.5, 0.6, 0, [1, 1, 1]); break;
+      case 'G': A(B(0.5, 0.44, 0.5), '#f06595', 0, 0.22, 0); A(B(0.52, 0.46, 0.1), '#ffd23f', 0, 0.22, 0); A(B(0.1, 0.46, 0.52), '#ffd23f', 0, 0.22, 0); A(O(0.09, 0.03), '#ffd23f', -0.09, 0.5, 0).rotation.y = 0.7; A(O(0.09, 0.03), '#ffd23f', 0.09, 0.5, 0).rotation.y = -0.7; break;
+      case 'H': A(C(0.42, 0.42, 0.04), '#3b5bdb', 0, 0.02, 0); A(C(0.24, 0.26, 0.5), '#3b5bdb', 0, 0.29, 0); A(C(0.265, 0.265, 0.09), '#ff4d4d', 0, 0.1, 0); A(S(0.06), '#ffd23f', 0.2, 0.12, 0.18); break;
+      case 'I': A(new T.SphereGeometry(0.42, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), '#f1f7ff', 0, 0, 0); A(B(0.24, 0.24, 0.22), '#e7f1ff', 0, 0.12, 0.36); A(B(0.14, 0.18, 0.02), '#4dabf7', 0, 0.1, 0.475); for (let i = 1; i < 4; i++) A(O(0.42 * Math.cos(i * 0.38), 0.008), '#c5d8f2', 0, 0.42 * Math.sin(i * 0.38), 0).rotation.x = Math.PI / 2; break;
+      case 'J': A(C(0.22, 0.22, 0.42), '#e03131', 0, 0.21, 0); A(C(0.225, 0.225, 0.16), '#fff4e0', 0, 0.2, 0); A(C(0.25, 0.25, 0.1), '#ffffff', 0, 0.47, 0); A(C(0.26, 0.26, 0.04), '#ff6b6b', 0, 0.5, 0); A(S(0.05), '#e03131', 0, 0.22, 0.22); break;
+      case 'K': { A(new T.OctahedronGeometry(0.34, 0), '#f06595', 0, 0.75, 0, [0.8, 1.15, 0.1]); A(B(0.02, 0.76, 0.05), '#ffd23f', 0, 0.75, 0.03); A(B(0.52, 0.02, 0.05), '#ffd23f', 0, 0.8, 0.03); ['#339af0', '#ffd23f', '#51cf66'].forEach((c, i) => A(S(0.05), c, 0.05 + Math.sin(i) * 0.08, 0.28 - i * 0.12, 0)); A(C(0.006, 0.006, 0.4), '#1f2a44', 0.04, 0.2, 0); break; }
+      case 'L': A(C(0.025, 0.025, 0.6), '#ffffff', 0, 0.3, 0); { const d = A(C(0.28, 0.28, 0.08), '#f06595', 0, 0.74, 0); d.rotation.x = Math.PI / 2; } A(O(0.17, 0.035), '#ffffff', 0, 0.74, 0.045); A(O(0.08, 0.03), '#ffd23f', 0, 0.74, 0.05); break;
+      case 'M': { const m = A(O(0.26, 0.11, Math.PI * 1.2), '#ffd43b', 0, 0.42, 0); m.rotation.z = Math.PI * 0.4; A(new T.OctahedronGeometry(0.07, 0), '#ffe066', 0.25, 0.65, 0); break; }
+      case 'N': A(O(0.28, 0.1), '#a0703f', 0, 0.12, 0, [1, 1, 0.6]).rotation.x = Math.PI / 2; A(C(0.27, 0.2, 0.08), '#8a5a34', 0, 0.06, 0); [[-0.1, 0], [0.1, 0.02], [0, -0.1]].forEach((p) => A(S(0.09), '#74c0fc', p[0], 0.18, p[1], [1, 1.25, 1])); break;
+      case 'O': A(S(0.3), '#9775fa', 0, 0.5, 0, [1, 1.1, 1]); for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, t = A(new T.CapsuleGeometry(0.05, 0.22, 4, 8), '#845ef7', Math.cos(a) * 0.22, 0.14, Math.sin(a) * 0.22); t.rotation.z = Math.cos(a) * 0.6; t.rotation.x = -Math.sin(a) * 0.6; } eyes(0.55, 0.26, 0.1); break;
+      case 'P': A(S(0.27), '#b5e550', 0, 0.27, 0); A(S(0.17), '#b5e550', 0, 0.55, 0); A(C(0.02, 0.025, 0.14), '#7a4a2a', 0, 0.76, 0); A(S(0.08), '#3fbf4a', 0.08, 0.76, 0, [1, 0.4, 0.6]); break;
+      case 'Q': A(C(0.3, 0.3, 0.22, 24), this.mat('#ffd23f', { metalness: 0.4, roughness: 0.3 }), 0, 0.11, 0); for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; A(K(0.07, 0.2), '#ffd23f', Math.cos(a) * 0.26, 0.32, Math.sin(a) * 0.26); A(S(0.04), ['#e03131', '#339af0', '#51cf66'][i % 3], Math.cos(a) * 0.3, 0.12, Math.sin(a) * 0.3); } break;
+      case 'R': A(C(0.16, 0.16, 0.55), '#f8f9fa', 0, 0.38, 0); A(K(0.16, 0.26), '#ff4d4d', 0, 0.78, 0); for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2, f = A(B(0.04, 0.2, 0.16), '#ff4d4d', Math.cos(a) * 0.17, 0.18, Math.sin(a) * 0.17); f.rotation.y = -a; } A(S(0.065), '#4dabf7', 0, 0.48, 0.15); A(K(0.1, 0.2), this.mat('#ffa94d', { emissive: '#ff6b00', emissiveIntensity: 0.8 }), 0, 0.02, 0).rotation.x = Math.PI; break;
+      case 'S': A(S(0.26), this.mat('#ffd43b', { emissive: '#ffb000', emissiveIntensity: 0.3 }), 0, 0.48, 0); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = A(K(0.07, 0.18), '#ffa94d', Math.cos(a) * 0.38, 0.48 + Math.sin(a) * 0.38, 0); r.rotation.z = a - Math.PI / 2; } eyes(0.52, 0.24, 0.09); A(O(0.06, 0.014, Math.PI), '#1f2a44', 0, 0.42, 0.25).rotation.z = Math.PI; break;
+      case 'T': A(C(0.07, 0.1, 0.4), '#8a5a34', 0, 0.2, 0); A(S(0.3), '#51cf66', 0, 0.58, 0); A(S(0.2), '#69db7c', 0.16, 0.76, 0.05); A(S(0.18), '#40c057', -0.15, 0.72, 0.05); break;
+      case 'U': A(new T.SphereGeometry(0.38, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), this.mat('#f03e3e', { side: T.DoubleSide }), 0, 0.62, 0, [1, 0.6, 1]); A(C(0.018, 0.018, 0.62), '#495057', 0, 0.32, 0); A(O(0.06, 0.018, Math.PI), '#495057', 0.06, 0.02, 0).rotation.z = Math.PI; A(S(0.03), '#495057', 0, 0.86, 0); break;
+      case 'V': A(B(0.72, 0.3, 0.38), '#20c997', 0, 0.3, 0); A(B(0.32, 0.2, 0.36), '#20c997', 0.16, 0.55, 0); A(B(0.26, 0.14, 0.37), '#d0ebff', 0.16, 0.56, 0); [[-0.22, 0.2], [0.22, 0.2], [-0.22, -0.2], [0.22, -0.2]].forEach((p) => A(C(0.1, 0.1, 0.06), '#343a40', p[0], 0.12, p[1]).rotation.x = Math.PI / 2); A(S(0.04), '#ffd23f', 0.37, 0.32, 0.12); break;
+      case 'W': { const rind = A(new T.CircleGeometry(0.42, 32, 0, Math.PI), this.mat('#2b8a3e', { side: T.DoubleSide }), 0, 0.06, -0.02); const fl = A(new T.CircleGeometry(0.36, 32, 0, Math.PI), this.mat('#ff6b6b', { side: T.DoubleSide }), 0, 0.06, 0); A(B(0.84, 0.06, 0.1), '#2b8a3e', 0, 0.06, -0.03); for (let i = 0; i < 5; i++) { const a = 0.4 + i * 0.55; A(S(0.025), '#1f2a44', Math.cos(a) * 0.22, 0.06 + Math.sin(a) * 0.22, 0.02, [1, 1.5, 0.5]); } break; }
+      case 'X': A(B(0.8, 0.04, 0.06), '#8a5a34', 0, 0.1, 0.18); A(B(0.8, 0.04, 0.06), '#8a5a34', 0, 0.1, -0.18); ['#ff6b6b', '#ffa94d', '#fcc419', '#51cf66', '#339af0', '#845ef7'].forEach((c, i) => A(B(0.1, 0.05, 0.52 - i * 0.05), c, -0.32 + i * 0.13, 0.15, 0)); A(C(0.012, 0.012, 0.5), '#8a5a34', 0.1, 0.3, 0.3).rotation.z = 1.1; A(S(0.04), '#f8f9fa', -0.11, 0.2, 0.3); break;
+      case 'Y': [-0.07, 0.07].forEach((z) => A(C(0.26, 0.26, 0.1, 28), '#e64980', 0, 0.38, z).rotation.x = Math.PI / 2); A(C(0.05, 0.05, 0.06), '#ffd23f', 0, 0.38, 0).rotation.x = Math.PI / 2; A(C(0.006, 0.006, 0.5), '#1f2a44', 0, 0.68, 0); break;
+      default: A(O(0.22, 0.085), '#845ef7', 0, 0.42, 0, [1, 1.35, 1]);
+    }
+    g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    return g;
+  }
+  makeCube(ch, color, size) {
+    const s = size || 0.8, m = this.blockMat(ch, color);
+    const b = new this.T.Mesh(new this.T.BoxGeometry(s, s, s), m); b.castShadow = true; b.receiveShadow = true; b.position.y = s / 2; b.userData.y0 = s / 2; return b;
+  }
+  glyphGeo(c, H) {
+    this.gg = this.gg || {}; const key = c + '_' + H; if (this.gg[key]) return this.gg[key];
+    const T = this.T, F = this.font, gl = F.glyphs[c] || F.glyphs['?']; if (!gl || !gl.o) return null;
+    const sc = (H / 0.72) / F.resolution, path = new T.ShapePath(), o = gl.o.split(' ');
+    for (let i = 0; i < o.length;) {
+      const a = o[i++];
+      if (a === 'm') path.moveTo(o[i++] * sc, o[i++] * sc);
+      else if (a === 'l') path.lineTo(o[i++] * sc, o[i++] * sc);
+      else if (a === 'q') { const x = o[i++] * sc, y = o[i++] * sc, x1 = o[i++] * sc, y1 = o[i++] * sc; path.quadraticCurveTo(x1, y1, x, y); }
+      else if (a === 'b') { const x = o[i++] * sc, y = o[i++] * sc, x1 = o[i++] * sc, y1 = o[i++] * sc, x2 = o[i++] * sc, y2 = o[i++] * sc; path.bezierCurveTo(x1, y1, x2, y2, x, y); }
+    }
+    const d = H * 0.3, g = new T.ExtrudeGeometry(path.toShapes(), { depth: d, bevelEnabled: true, bevelThickness: H * 0.06, bevelSize: H * 0.04, bevelSegments: 5, curveSegments: 10 });
+    g.computeBoundingBox(); const bb = g.boundingBox; g.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -d / 2); g.computeBoundingBox(); g.computeVertexNormals();
+    return (this.gg[key] = g);
+  }
+  plastic(color) { this.pm = this.pm || {}; return this.pm[color] || (this.pm[color] = new this.T.MeshPhysicalMaterial({ color, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.12, sheen: 0.3 })); }
+  makeBlock(ch, color, size) {
+    if (!this.font) return this.makeCube(ch, color, size);
+    const T = this.T, H = (size || 0.8) * 1.1, g = new T.Group(), body = new T.Group(); g.add(body);
+    let x = 0, W = 0, top = 0, front = 0; const parts = [];
+    for (const c of String(ch)) {
+      const geo = this.glyphGeo(c, H); if (!geo) continue; const bb = geo.boundingBox, w = bb.max.x - bb.min.x;
+      const m = new T.Mesh(geo, this.plastic(color)); m.castShadow = true; m.receiveShadow = true; parts.push([m, w]); body.add(m);
+      top = Math.max(top, bb.max.y); front = Math.max(front, bb.max.z);
+    }
+    const gap = H * 0.08; W = parts.reduce((s, p) => s + p[1], 0) + gap * (parts.length - 1);
+    parts.forEach((p) => { p[0].position.x = x - W / 2 + p[1] / 2; x += p[1] + gap; });
+    const fy = H * 0.05; body.position.y = fy * 1.6;
+    const white = this.mat('#ffffff'), ink = this.mat('#1f2a44'), er = Math.max(0.05, H * 0.085), ex = Math.max(er * 1.2, Math.min(W * 0.2, H * 0.2));
+    [-1, 1].forEach((s) => {
+      const eye = new T.Group(); eye.position.set(ex * s, top * 0.76, front + er * 0.35); body.add(eye);
+      this.A(eye, new T.SphereGeometry(er, 16, 12), white, 0, 0, 0, [1, 1.1, 0.6]); this.A(eye, new T.SphereGeometry(er * 0.55, 12, 10), ink, 0, -er * 0.1, er * 0.35); this.A(eye, new T.SphereGeometry(er * 0.18, 8, 6), white, er * 0.18, er * 0.15, er * 0.6);
+      this.eyes.push(eye);
+    });
+    const sm = this.A(body, new T.TorusGeometry(er * 0.8, er * 0.18, 8, 16, Math.PI), ink, 0, top * 0.76 - er * 1.6, front + er * 0.1); sm.rotation.z = Math.PI;
+    const fw = Math.max(H * 0.16, Math.min(W * 0.28, H * 0.3)), feet = [-1, 1].map((s) => this.A(g, new T.SphereGeometry(H * 0.09, 14, 10), this.plastic('#ffffff'), fw * s, fy, H * 0.06, [1, 0.55, 1.5]));
+    g.userData = { y0: 0, body, feet, fy, ph: Math.random() * 6 };
+    this.chars = this.chars || []; this.chars.push(g);
+    return g;
+  }
+  colorFor(ch) { const i = isNaN(+ch) ? this.ABC.indexOf(ch) : +ch + 3; return this.COLORS[((i % 8) + 8) % 8]; }
+  sparkle(pos, color, n) {
+    const T = this.T;
+    for (let i = 0; i < (n || 14); i++) {
+      const m = new T.Sprite(new T.SpriteMaterial({ map: this.glowTex(), color: color || '#ffd23f', transparent: true, depthWrite: false, blending: T.AdditiveBlending }));
+      m.position.copy(pos); this.scene.add(m); const a = Math.random() * 6.28, sp = 1 + Math.random() * 2;
+      this.parts.push({ m, v: new T.Vector3(Math.cos(a) * sp, 1.5 + Math.random() * 2.5, Math.sin(a) * sp), g: -5, life: 0.9, max: 0.9, size: 0.28, spin: 0 });
+    }
+  }
+  confetti(n, around) {
+    const T = this.T; this._cg = this._cg || new T.BoxGeometry(0.08, 0.02, 0.12);
+    for (let i = 0; i < n; i++) {
+      const m = new T.Mesh(this._cg, this.mat(this.COLORS[i % 8])); const p = around || new T.Vector3(0.3, 0, 0.2);
+      m.position.set(p.x + (Math.random() - 0.5) * 6, 4 + Math.random() * 2, p.z + (Math.random() - 0.5) * 3); this.scene.add(m);
+      this.parts.push({ m, v: new T.Vector3((Math.random() - 0.5) * 0.6, -1 - Math.random(), (Math.random() - 0.5) * 0.6), g: -0.4, life: 4, max: 4, size: 1, spin: 3 + Math.random() * 5, keep: true });
+    }
+  }
+
+
+  componentDidMount() {
+    this.token = 0; this.tweens = []; this.anims = []; this.parts = []; this.eyes = []; this.chars = []; this.items = []; this.bins = []; this.queue = [];
+    this.drag = null; this.hoverBin = null; this.roundOn = false; this.spawnT = 0; this.left = 0; this.wrongN = 0;
+    this.onKey = (e) => { if (e.key === ' ' && this.state.screen === 'game') { e.preventDefault(); this.repeat(); } };
+    window.addEventListener('keydown', this.onKey);
+    if (window.speechSynthesis) { const pv = () => (this.voice = this.pickVoice()); pv(); window.speechSynthesis.onvoiceschanged = pv; }
+    const fontP = (document.fonts && document.fonts.load ? document.fonts.load('700 150px Fredoka') : Promise.resolve()).catch(() => {});
+    const glyphP = fetch('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/fonts/helvetiker_bold.typeface.json').then((r) => r.json()).catch(() => null);
+    Promise.all([import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'), fontP, glyphP]).then(([T, _f, gf]) => {
+      this.T = T; this.font = gf; this.initThree(); this.buildWorld(); this.buildBelt(); this.newPal(); this.fit();
+    });
+  }
+  componentWillUnmount() {
+    cancelAnimationFrame(this.raf); clearInterval(this.musicT); clearInterval(this.beltT); this.token++;
+    window.removeEventListener('keydown', this.onKey);
+    try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {}
+    this.stopAudio && this.stopAudio();
+    this.ro && this.ro.disconnect(); this.renderer && this.renderer.dispose();
+    try { this._ac && this._ac.close(); } catch (e) {}
+  }
+
+  initThree() {
+    const T = this.T, el = this.mountRef.current, r = new T.WebGLRenderer({ antialias: true });
+    r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
+    r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.1;
+    r.domElement.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;'; el.appendChild(r.domElement); this.renderer = r;
+    const scene = (this.scene = new T.Scene());
+    const sc = document.createElement('canvas'); sc.width = 4; sc.height = 256; const sx = sc.getContext('2d'), sg = sx.createLinearGradient(0, 0, 0, 256);
+    sg.addColorStop(0, '#5cc2ff'); sg.addColorStop(1, '#fff4d1'); sx.fillStyle = sg; sx.fillRect(0, 0, 4, 256);
+    const st = new T.CanvasTexture(sc); st.colorSpace = T.SRGBColorSpace; scene.background = st; scene.fog = new T.Fog('#fff4d1', 34, 90);
+    this.camera = new T.PerspectiveCamera(40, 1, 0.1, 200);
+    scene.add(new T.HemisphereLight('#ffffff', '#ffd9a8', 1.0));
+    const sun = new T.DirectionalLight('#fff1d6', 2.2); sun.position.set(5, 14, 9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 10, bottom: -8, near: 1, far: 45 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; scene.add(sun);
+    const seaG = new T.PlaneGeometry(120, 120, 40, 40); seaG.rotateX(-Math.PI / 2); this.seaBase = Float32Array.from(seaG.attributes.position.array);
+    this.sea = new T.Mesh(seaG, new T.MeshStandardMaterial({ color: '#2fc1e0', roughness: 0.25, flatShading: true })); this.sea.position.y = -1.3; scene.add(this.sea);
+    this.world = new T.Group(); this.binsG = new T.Group(); this.itemsG = new T.Group(); scene.add(this.world, this.binsG, this.itemsG);
+    this.ray = new T.Raycaster(); this.mouse = new T.Vector2(); this.plane = new T.Plane(new T.Vector3(0, 0, 1), -1.6); this.dragTarget = new T.Vector3();
+    const cv = r.domElement;
+    const aim = (e) => { const b = cv.getBoundingClientRect(); this.mouse.set(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1); this.ray.setFromCamera(this.mouse, this.camera); };
+    const pickItem = () => { const hits = this.ray.intersectObjects(this.items.filter((w) => w.userData.state === 'belt'), true); if (!hits.length) return null; let o = hits[0].object; while (o && !(o.userData && o.userData.item)) o = o.parent; return o || null; };
+    cv.addEventListener('pointerdown', (e) => {
+      if (!this.roundOn || this.drag) return; this.ac(); aim(e); const w = pickItem(); if (!w) return;
+      try { cv.setPointerCapture(e.pointerId); } catch (er) {} this.grab(w); cv.style.cursor = 'grabbing';
+    });
+    cv.addEventListener('pointermove', (e) => {
+      aim(e);
+      if (this.drag) {
+        const p = new T.Vector3();
+        if (this.ray.ray.intersectPlane(this.plane, p)) this.dragTarget.set(Math.max(-7.4, Math.min(7.4, p.x)), Math.max(0.9, Math.min(5, p.y)), 1.6);
+        this.updateHover();
+      } else cv.style.cursor = this.roundOn && pickItem() ? 'grab' : 'default';
+    });
+    const up = () => { this.release(); cv.style.cursor = 'default'; };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    this.ro = new ResizeObserver(() => this.fit()); this.ro.observe(el);
+    this.loop = this.loop.bind(this); this.raf = requestAnimationFrame(this.loop);
+  }
+  fit() {
+    if (!this.renderer) return;
+    const el = this.mountRef.current, w = el.clientWidth || 1, h = el.clientHeight || 1;
+    this.renderer.setSize(w, h, false); const c = this.camera; c.aspect = w / h; c.updateProjectionMatrix();
+    const k = Math.max(1.06, 2.1 / c.aspect);
+    c.position.set(0, 5.4 * k, 11.8 * k); c.lookAt(0, 1.5, 0.3);
+  }
+
+  buildWorld() {
+    const T = this.T, G = this.world, A = this.A.bind(this);
+    A(G, new T.CylinderGeometry(12.5, 12, 0.5, 72), '#7ed957', 0, -0.25, 0.5).receiveShadow = true;
+    A(G, new T.CylinderGeometry(12, 8, 1.8, 72), '#b9773f', 0, -1.4, 0.5);
+    const fl = A(G, new T.BoxGeometry(17, 0.04, 6.4), '#ffeaa8', 0, 0.01, 2.4); fl.receiveShadow = true;
+    let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+    for (let i = 0; i < 18; i++) {
+      const x = -11 + i * 1.25 + rnd() * 0.5, z = -5.5 - rnd() * 3.2, g = new T.Group(); g.position.set(x, 0, z);
+      if (i % 3 === 2) { A(g, new T.CylinderGeometry(0.05, 0.07, 0.3, 8), '#7a5232', 0, 0.15, 0); [0.42, 0.7, 0.98].forEach((y, j) => A(g, new T.ConeGeometry(0.4 - j * 0.1, 0.4, 10), ['#2fa84f', '#3fbf63', '#4cc977'][j], 0, y, 0)); }
+      else { A(g, new T.CylinderGeometry(0.1, 0.14, 0.7, 8), '#8a5a34', 0, 0.35, 0); A(g, new T.SphereGeometry(0.62, 20, 14), ['#4cbf63', '#69db7c'][i % 2], 0, 1.05, 0); A(g, new T.SphereGeometry(0.4, 20, 14), '#69db7c', 0.3, 1.4, 0.1); }
+      const ph = rnd() * 6; this.anims.push((t) => (g.rotation.z = Math.sin(t * 1.3 + ph) * 0.025)); G.add(g);
+    }
+    for (let i = 0; i < 34; i++) {
+      const x = -10.5 + rnd() * 21, z = 4.8 + rnd() * 3.5; if (Math.hypot(x, z - 0.5) > 11.5) continue;
+      A(G, new T.CylinderGeometry(0.012, 0.012, 0.22, 5), '#3fae5a', x, 0.11, z);
+      A(G, new T.SphereGeometry(0.08, 10, 8), ['#ff6b9a', '#ffd23f', '#ffffff', '#b48cff', '#ff922b'][i % 5], x, 0.24, z, [1, 0.6, 1]);
+    }
+    const cm = this.mat('#ffffff', { roughness: 0.9, emissive: '#ffffff', emissiveIntensity: 0.15 }); this.clouds = [];
+    for (let i = 0; i < 8; i++) {
+      const c = new T.Group(), n = 3 + (i % 3);
+      for (let j = 0; j < n; j++) A(c, new T.SphereGeometry(0.6 + rnd() * 0.5, 16, 12), cm, j * 0.8 - n * 0.4, rnd() * 0.3, rnd() * 0.4, [1, 0.75, 1]);
+      c.position.set(-18 + i * 5, 6 + (i % 3) * 0.9, -10 - (i % 2) * 4); c.userData.sp = 0.2 + rnd() * 0.25; c.traverse((o) => (o.castShadow = false)); G.add(c); this.clouds.push(c);
+    }
+  }
+  buildBelt() {
+    const T = this.T, G = this.world, A = this.A.bind(this), by = 2.3, bz = -1.2;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d');
+    x.fillStyle = '#4a5270'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#3d4561'; x.fillRect(0, 0, 128, 10); x.fillRect(0, 118, 128, 10);
+    x.strokeStyle = '#98a4cf'; x.lineWidth = 14; x.lineCap = 'round'; x.lineJoin = 'round'; x.beginPath(); x.moveTo(40, 30); x.lineTo(88, 64); x.lineTo(40, 98); x.stroke();
+    const tex = new T.CanvasTexture(cv); tex.wrapS = tex.wrapT = T.RepeatWrapping; tex.repeat.set(14 / 1.8, 1); tex.anisotropy = 8; this.beltTex = tex;
+    const top = new T.Mesh(new T.PlaneGeometry(14, 1.8), new T.MeshStandardMaterial({ map: tex, roughness: 0.7 })); top.rotation.x = -Math.PI / 2; top.position.set(0, by, bz); top.receiveShadow = true; G.add(top);
+    A(G, new T.BoxGeometry(14.6, 0.36, 2.0), '#394058', 0, by - 0.2, bz);
+    [-1, 1].forEach((s) => { A(G, new T.BoxGeometry(14.6, 0.22, 0.14), '#ffb347', 0, by + 0.08, bz + s * 1.0); [-6, -2, 2, 6].forEach((lx) => A(G, new T.BoxGeometry(0.28, by - 0.4, 0.28), '#7a8aa8', lx, (by - 0.4) / 2, bz + s * 0.85)); });
+    this.rollers = [-7.1, 7.1].map((rx) => { const r = A(G, new T.CylinderGeometry(0.24, 0.24, 1.9, 20), '#ffb347', rx, by - 0.12, bz); r.rotation.x = Math.PI / 2; return r; });
+    const pod = new T.Group(); pod.position.set(6.2, 0, -3.8); G.add(pod);
+    A(pod, new T.CylinderGeometry(1.2, 1.35, 3.4, 28), this.plastic('#ff8a5c'), 0, 1.7, 0);
+    A(pod, new T.TorusGeometry(1.22, 0.08, 10, 36), this.plastic('#ffd23f'), 0, 3.4, 0).rotation.x = Math.PI / 2;
+  }
+  newPal() {
+    const kinds = Object.keys(this.PAL).filter((k) => k !== this.palKind), kind = kinds[Math.floor(Math.random() * kinds.length)];
+    if (this.palRoot) this.world.remove(this.palRoot);
+    const p = this.makePal(kind); this.pal = p; this.palRoot = p.root; this.palKind = kind; this.userPicked = false;
+    p.root.position.set(6.2, 3.4, -3.8); p.root.scale.setScalar(1.15); this.world.add(p.root);
+  }
+
+  // ---------- belt & items ----------
+  beltSpeed() { const base = (this.props.beltSpeed ?? 'normal') === 'slow' ? 0.55 : 0.8; return base * (1 + 0.12 * (this.round || 0)); }
+  spawnItem(L) {
+    const T = this.T, w = new T.Group(), obj = this.makeObj(L); obj.scale.setScalar(1.45); w.add(obj);
+    w.position.set(-6.5, 2.3, -1.2); w.scale.setScalar(0.001);
+    w.userData = { item: true, L, state: 'belt', ph: Math.random() * 6, pop: 0 };
+    this.itemsG.add(w); this.items.push(w); this.sfx('whoosh'); this.sparkle(new T.Vector3(-6.5, 2.8, -1.2), '#ffffff', 6);
+  }
+  line(key, arr) { this.ll = this.ll || {}; let i; do { i = Math.floor(Math.random() * arr.length); } while (arr.length > 1 && i === this.ll[key]); this.ll[key] = i; return arr[i]; }
+  say2(tpl, L, cb) {
+    const w = this.WORD[L], W = w.charAt(0).toUpperCase() + w.slice(1);
+    const f = (s, nm) => s.split('#').join(nm ? this.NAME[L] : L).split('@').join(w).split('$').join(W);
+    this.say(f(tpl, false), cb, f(tpl, true));
+  }
+  grab(w) {
+    const u = w.userData; u.state = 'drag'; this.drag = w; this.dragTarget.copy(w.position).setZ(1.6); this.grabbed = true;
+    clearTimeout(this.idleT); this.sfx('tap'); this.palTilt();
+    this.say2(this.line('pick', ['$!', 'You picked up the @!', 'The @! Where does it go?', '$! Which bin?']), u.L);
+  }
+  updateHover() {
+    const t = this.dragTarget; let best = null;
+    if (t.y < 2.8) this.bins.forEach((b) => { if (Math.abs(b.x - t.x) < 1.4 && (!best || Math.abs(b.x - t.x) < Math.abs(best.x - t.x))) best = b; });
+    this.hoverBin = best;
+  }
+  release() {
+    if (!this.drag) return; const w = this.drag, hb = this.hoverBin; this.drag = null; this.hoverBin = null;
+    if (hb) this.dropIn(w, hb); else this.returnToBelt(w);
+    this.armIdle(() => this.hint());
+  }
+  returnToBelt(w) {
+    const u = w.userData; u.state = 'ret'; const from = w.position.clone(), tx = Math.max(-6, Math.min(6.2, from.x)), s0 = w.scale.x;
+    this.tween(520, (k) => { const e = this.easeIO(k); w.position.set(from.x + (tx - from.x) * e, from.y + (2.3 - from.y) * e + Math.sin(k * Math.PI) * 0.8, from.z + (-1.2 - from.z) * e); w.scale.setScalar(s0 + (1 - s0) * e); }, () => { w.position.set(tx, 2.3, -1.2); w.scale.setScalar(1); u.state = 'belt'; u.pop = 1; });
+  }
+  dropIn(w, hb) {
+    const u = w.userData, from = w.position.clone();
+    if (u.L === hb.L) {
+      u.state = 'drop'; this.items = this.items.filter((o) => o !== w); this.sfx('plop');
+      this.tween(380, (k) => { const e = this.easeIO(k); w.position.set(from.x + (hb.x - from.x) * e, from.y + (2.0 - from.y) * e + Math.sin(k * Math.PI) * 0.3, from.z + (1.8 - from.z) * e); }, () => {
+        const T = this.T;
+        this.tween(320, (k) => { w.position.y = 2.0 - 1.5 * k * k; w.scale.setScalar(Math.max(0.001, 1.25 - 0.6 * k)); }, () => {
+          this.itemsG.remove(w); this.sfx('collect'); this.sparkle(new T.Vector3(hb.x, 1.4, 1.8), this.colorFor(hb.L), 18); this.palJump();
+          this.tween(450, (k) => { hb.sc = 1 + 0.12 * Math.sin(k * Math.PI * 2) * (1 - k); }, () => (hb.sc = 1));
+          this.left--; this.wrongN = 0; this.setState({ score: this.state.score + 1, left: this.left });
+          const lines = ['Great! # is for @!', 'Yes, # is for @!', 'Well done! # is for @.', 'Super! $ starts with #.', 'You found it! # is for @.', 'Wow! That’s #, like @!', 'Amazing! $ begins with #.'];
+          if (this.left <= 0) { this.roundOn = false; clearTimeout(this.idleT); this.say2(this.line('ok', lines), u.L, () => this.roundDone()); }
+          else this.say2(this.line('ok', lines), u.L);
+        });
+      });
+    } else {
+      this.wrongN++; this.sfx('boing'); this.palTilt();
+      this.tween(500, (k) => { hb.g.rotation.z = Math.sin(k * Math.PI * 5) * 0.12 * (1 - k); }, () => (hb.g.rotation.z = 0));
+      this.returnToBelt(w);
+      this.say2(this.line('no', ['Oops! $ starts with #. Try again!', 'Not that bin. # is for @. Try again!', 'Hmm! $ begins with #. Which bin is it?']), u.L);
+      if (this.wrongN >= 2) this.later(() => { const b = this.bins.find((o) => o.L === u.L); if (b) b.pulse = 2.2; }, 2600);
+    }
+  }
+  hint() {
+    if (!this.roundOn) return;
+    const bi = this.items.filter((w) => w.userData.state === 'belt' && w.position.x > -5 && w.position.x < 6.2).sort((a, b) => Math.abs(a.position.x) - Math.abs(b.position.x));
+    if (!bi.length) return; const w = bi[0], L = w.userData.L;
+    this.say2('Where does the @ go? $ starts with #.', L);
+    const y0 = w.userData.hy || 0; this.tween(900, (k) => (w.userData.hy = Math.abs(Math.sin(k * Math.PI * 3)) * 0.4 * (1 - k)), () => (w.userData.hy = 0));
+    const b = this.bins.find((o) => o.L === L); if (b) b.pulse = 2.2;
+  }
+  armIdle(fn) { clearTimeout(this.idleT); this.idleT = this.later(() => { fn(); this.armIdle(fn); }, 12000); }
+
+  // ---------- bins ----------
+  buildBins(letters) {
+    const T = this.T;
+    this.bins.forEach((b) => { const g = b.g; this.tween(300, (k) => g.scale.setScalar(Math.max(0.001, 1 - k)), () => this.binsG.remove(g)); });
+    this.hoverBin = null; const xs = [-5.1, -1.7, 1.7, 5.1];
+    this.bins = letters.map((L, i) => {
+      const col = this.colorFor(L), mat = this.mat(col, { roughness: 0.35, emissive: col, emissiveIntensity: 0 }), g = new T.Group(); g.position.set(xs[i], 0, 1.8);
+      const A = (geo, m, x, y, z) => this.A(g, geo, m, x, y, z);
+      A(new T.BoxGeometry(2.0, 1.2, 0.12), mat, 0, 0.6, 0.8); A(new T.BoxGeometry(2.0, 1.2, 0.12), mat, 0, 0.6, -0.8);
+      A(new T.BoxGeometry(0.12, 1.2, 1.6), mat, 0.94, 0.6, 0); A(new T.BoxGeometry(0.12, 1.2, 1.6), mat, -0.94, 0.6, 0);
+      A(new T.BoxGeometry(1.9, 0.1, 1.6), '#1f2a44', 0, 0.05, 0);
+      [-1, 1].forEach((s) => { A(new T.BoxGeometry(2.16, 0.1, 0.22), '#ffffff', 0, 1.2, s * 0.8); A(new T.BoxGeometry(0.22, 0.1, 1.8), '#ffffff', s * 1.0, 1.2, 0); });
+      const ch = this.makeBlock(L, col, 1.0); ch.position.set(0, 0, 1.75); g.add(ch);
+      const b = { g, x: xs[i], L, hov: 0, pulse: 0, mat, sc: 0.001 }; this.binsG.add(g); g.scale.setScalar(0.001);
+      this.tween(500, (k) => (b.sc = Math.max(0.001, this.back(k))), null, null, 250 + i * 110);
+      return b;
+    });
+  }
+
+  // ---------- flow ----------
+  newSession() {
+    const custom = (this.props.letters || '').toUpperCase().replace(/[^A-Z]/g, '').split('').filter((c, i, a) => a.indexOf(c) === i), rounds = [];
+    if (custom.length) { for (let r = 0; r < 3; r++) { const pool = custom.slice().sort(() => Math.random() - 0.5), row = pool.slice(0, 4); while (row.length < 4) { const c = this.ABC[Math.floor(Math.random() * 26)]; if (row.indexOf(c) < 0) row.push(c); } rounds.push(row); } }
+    else {
+      let idx = 0; try { idx = +(localStorage.getItem('sorting-station-idx') || 0) || 0; } catch (e) {}
+      for (let r = 0; r < 3; r++) rounds.push([0, 1, 2, 3].map((j) => this.ABC[(idx + r * 4 + j) % 26]));
+      try { localStorage.setItem('sorting-station-idx', String((idx + 12) % 26)); } catch (e) {}
+    }
+    this.sess = { rounds };
+  }
+  start() {
+    this.ac(); this.voice = this.pickVoice(); try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {}
+    this.token++; this.setState({ screen: 'game', end: false, score: 0, round: 1 }); this.newSession();
+    clearInterval(this.beltT); this.beltT = setInterval(() => { if (this.roundOn && !this.state.muted) this.noise(0.07, 'lowpass', 420, 220, 0.035); }, 480);
+    this.say('Hi! I’m ' + this.PAL[this.palKind] + '! Look, things are riding the belt. Grab one and drop it in the bin with its letter!', () => this.startRound(0), 'Hi! I’m ' + this.PAL[this.palKind] + '! Look, things are riding the belt. Grab one and drop it in the bin with its letter!');
+    this.palJump(true);
+  }
+  startRound(i) {
+    this.round = i; const L = this.sess.rounds[i];
+    this.buildBins(L); this.queue = L.concat(L).sort(() => Math.random() - 0.5); this.left = this.queue.length; this.wrongN = 0; this.grabbed = false;
+    this.items.forEach((w) => this.itemsG.remove(w)); this.items = [];
+    this.setState({ round: i + 1, left: this.left });
+    this.sfx('whoosh');
+    this.say(i === 0 ? 'Pick up a thing and drop it in the bin with the matching letter!' : 'New letters! Let’s sort some more!', () => { this.roundOn = true; this.spawnT = 0.2; this.armIdle(() => this.hint()); this.idleT && clearTimeout(this.idleT); this.idleT = this.later(() => { this.hint(); this.armIdle(() => this.hint()); }, 8000); });
+  }
+  roundDone() {
+    this.sfx('yay'); this.confetti(36, new this.T.Vector3(0, 0, 1)); this.palJump(true); const n = this.round;
+    if (n >= 2) {
+      this.say('Hooray! You sorted everything! What a super helper!', () => this.setState({ end: true }));
+      this.later(() => this.confetti(50, new this.T.Vector3(0, 0, 1)), 1500);
+    } else this.say('Round done! You sorted all the things!', () => this.startRound(n + 1));
+  }
+  playAgain(newPal) {
+    this.sfx('tap'); this.token++; clearTimeout(this.idleT); this.stopAudio(); try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {}
+    this.roundOn = false; this.items.forEach((w) => this.itemsG.remove(w)); this.items = []; this.drag = null;
+    if (newPal) this.newPal();
+    this.setState({ end: false, score: 0, round: 1 }); this.newSession();
+    this.say('Let’s sort again!', () => this.startRound(0));
+  }
+  home() {
+    this.token++; clearTimeout(this.idleT); clearInterval(this.beltT); this.roundOn = false; this.stopAudio();
+    try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {}
+    this.items.forEach((w) => this.itemsG.remove(w)); this.items = []; this.drag = null; this.queue = [];
+    this.bins.forEach((b) => this.binsG.remove(b.g)); this.bins = [];
+    this.setState({ screen: 'title', capOn: false, end: false });
+  }
+
+  // ---------- loop ----------
+  loop() {
+    this.raf = requestAnimationFrame(this.loop);
+    const now = performance.now(), dt = Math.min(0.05, (now - (this.last || now)) / 1000), t = now / 1000; this.last = now;
+    const fin = [];
+    this.tweens = this.tweens.filter((tw) => { if (now < tw.t0) return true; const k = Math.min(1, (now - tw.t0) / tw.dur); tw.fn(tw.ease(k)); if (k >= 1) { tw.done && fin.push(tw.done); return false; } return true; });
+    fin.forEach((f) => f());
+    this.anims.forEach((f) => f(t, dt));
+    const pa = this.sea.geometry.attributes.position, A = pa.array, B = this.seaBase;
+    for (let i = 0; i < A.length; i += 3) A[i + 1] = Math.sin(B[i] * 0.4 + t * 1.2) * 0.1 + Math.cos(B[i + 2] * 0.5 + t * 1.4) * 0.08;
+    pa.needsUpdate = true;
+    (this.clouds || []).forEach((c) => { c.position.x += c.userData.sp * dt; if (c.position.x > 24) c.position.x = -24; });
+    const blink = (t % 3.3) < 0.12 ? 0.1 : 1; this.eyes.forEach((e) => (e.scale.y = blink));
+    if (this.pal) this.pal.head.rotation.x = Math.sin(t * 2) * 0.05;
+    this.chars.forEach((c) => { if (!c.parent) return; const u = c.userData, s = Math.sin(t * 6 + u.ph); u.body.rotation.z = Math.sin(t * 3 + u.ph) * 0.07; u.feet[0].position.y = u.fy + Math.max(0, s) * 0.04; u.feet[1].position.y = u.fy + Math.max(0, -s) * 0.04; });
+    const sp = this.beltSpeed(), running = this.state.screen === 'title' || this.roundOn || this.state.end;
+    const v = running ? sp : 0;
+    if (this.beltTex) this.beltTex.offset.x -= (v * dt) / 1.8;
+    (this.rollers || []).forEach((r) => (r.rotation.y += (v * dt) / 0.24));
+    if (this.roundOn) {
+      this.spawnT -= dt;
+      if (this.spawnT <= 0 && this.queue.length && this.items.length < 4 && !this.items.some((w) => w.userData.state === 'belt' && w.position.x < -4.2)) { this.spawnItem(this.queue.shift()); this.spawnT = 2.4 / sp; }
+    }
+    this.items.slice().forEach((w) => {
+      const u = w.userData;
+      if (u.state === 'belt') {
+        w.position.x += v * dt; w.position.y = 2.3 + Math.sin(t * 3 + u.ph) * 0.03 + (u.hy || 0); w.rotation.y = Math.sin(t * 1.6 + u.ph) * 0.25;
+        u.pop = Math.min(1, u.pop + dt * 2.5); let s = this.back(u.pop); if (w.position.x > 6.6) s *= Math.max(0, 1 - (w.position.x - 6.6) / 0.7);
+        w.scale.setScalar(Math.max(0.001, s));
+        if (w.position.x > 7.3) { this.itemsG.remove(w); this.items = this.items.filter((o) => o !== w); this.queue.push(u.L); this.spawnT = Math.max(this.spawnT, 1.2); }
+      } else if (u.state === 'drag') {
+        w.position.lerp(this.dragTarget, Math.min(1, dt * 14)); w.rotation.y += (0 - w.rotation.y) * 0.2; w.rotation.z = (this.dragTarget.x - w.position.x) * 0.15;
+        w.scale.setScalar(w.scale.x + (1.25 - w.scale.x) * Math.min(1, dt * 10));
+      }
+    });
+    this.bins.forEach((b) => {
+      let tg = this.hoverBin === b ? 1 : 0; if (b.pulse > 0) { b.pulse -= dt; tg = Math.max(tg, Math.abs(Math.sin(t * 7))); }
+      b.hov += (tg - b.hov) * Math.min(1, dt * 12); b.g.scale.setScalar(b.sc * (1 + 0.06 * b.hov)); b.mat.emissiveIntensity = 0.55 * b.hov;
+    });
+    this.parts = this.parts.filter((p) => {
+      p.life -= dt; p.v.y += p.g * dt; p.m.position.addScaledVector(p.v, dt);
+      if (p.spin) { p.m.rotation.x += p.spin * dt; p.m.rotation.y += p.spin * 0.7 * dt; if (p.m.position.y < 0.02) { p.m.position.y = 0.02; p.v.set(0, 0, 0); p.spin = 0; } }
+      const k = Math.max(0, p.life / p.max);
+      if (p.m.isSprite) { p.m.scale.setScalar(p.size * k + 0.02); p.m.material.opacity = k; }
+      if (p.life <= 0) { this.scene.remove(p.m); if (p.m.isSprite) p.m.material.dispose(); return false; }
+      return true;
+    });
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  renderVals() {
+    const s = this.state;
+    return {
+      mountRef: this.mountRef,
+      isGame: s.screen === 'game',
+      steps: [0, 1, 2].map((i) => ({ label: 'Round ' + (i + 1), bg: s.end || i + 1 < s.round ? '#c3f0cf' : i + 1 === s.round ? '#2563d9' : '#eef1f6', fg: s.end || i + 1 < s.round ? '#1a7f3c' : i + 1 === s.round ? '#ffffff' : '#5d6886' })),
+      score: s.score, leftText: s.screen === 'game' && !s.end ? s.left + ' left' : '',
+      caption: s.caption, capOpacity: s.capOn && s.screen === 'game' ? 1 : 0,
+      isTitle: s.screen === 'title', isEnd: s.end,
+      soundLabel: s.muted ? 'Sound off' : 'Sound on', musicLabel: s.music ? 'Music on' : 'Music off',
+      onStart: () => this.T && this.start(), onHome: () => this.T && this.home(), onRepeat: () => this.repeat(),
+      onSound: () => { const m = !s.muted; if (m) { this.stopAudio(); try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {} } this.setState({ muted: m }); },
+      onMusic: () => { const m = !s.music; this.ac(); this.setState({ music: m }); this.toggleMusic(m); },
+      onAgain: () => this.playAgain(false), onNewPal: () => this.playAgain(true),
+      voiceName: this.el11.key ? 'ElevenLabs' : s.voiceName,
+      onVoice: () => { this.sfx('tap'); const e = this.el11; this.setState({ vsOpen: true, k11: e.key, v11: e.vid === this.V11 ? '' : e.vid, vsMsg: '' }); },
+      vsOpen: s.vsOpen, k11: s.k11, v11: s.v11, vsMsg: s.vsMsg,
+      onK11: (e) => this.setState({ k11: e.target.value }), onV11: (e) => this.setState({ v11: e.target.value }),
+      onSave11: () => {
+        const key = s.k11.trim(), vid = s.v11.trim() || this.V11;
+        try { localStorage.setItem('picnic-pals-11k', key); localStorage.setItem('picnic-pals-11v', vid); } catch (e) {}
+        this._e11 = { key, vid }; this.c11 = {};
+        if (!key) { this.setState({ vsMsg: 'No key — using the computer voice.' }); return; }
+        this.setState({ vsMsg: 'Testing…' });
+        this.tts11('Hi! I will read the story to you.').then((url) => { this.stopAudio(); const a = new Audio(url); this.audio = a; a.play().catch(() => {}); this.setState({ vsMsg: 'Working! You should hear the new voice.' }); })
+          .catch(() => this.setState({ vsMsg: 'Could not connect (' + (this.err11 || 'error') + '). Check the key and voice ID.' }));
+      },
+      onUse11Off: () => { try { localStorage.removeItem('picnic-pals-11k'); } catch (e) {} this._e11 = { key: '', vid: this.V11 }; this.setState({ k11: '', vsMsg: 'Using the computer voice.' }); },
+      onNextLocal: () => this.cycleVoice(), onClose11: () => this.setState({ vsOpen: false })
+    };
+  }
+}
+</script>
+</body>
+</html>
