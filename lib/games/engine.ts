@@ -28,6 +28,8 @@ export type Hud = {
   /** What to do right now. */
   task: string;
   score: string;
+  /** Collected so far, and how many are needed. KG shows these as big stars instead of numbers. */
+  stars?: { got: number; goal: number };
   /** The words on the action button, if there is one. */
   act?: string;
   jump?: boolean;
@@ -47,6 +49,9 @@ export type MiniGame<S> = {
   start: () => S;
   step: (s: S, dt: number, held: Held) => Beat<S>;
   press: (s: S, key: Press) => Beat<S>;
+  /** Games for the youngest children are played by tapping things. Tapping sends the thing's `tap` command here. */
+  tapOnly?: boolean;
+  tap?: (s: S, command: string) => Beat<S>;
   view: (s: S, tall: boolean) => GameView;
   hud: (s: S) => Hud;
   won: (s: S) => boolean;
@@ -69,6 +74,8 @@ export const chance = (seed: number) => {
 export const clamp = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
 
 const SPEED = 4.4;
+/** How fast the buddy hurries to something that was tapped. */
+const TAP_SPEED = 8;
 
 /** Moves the hero left or right and picks the animation to match. */
 function walk(x: number, held: Held, dt: number, low: number, high: number) {
@@ -98,7 +105,32 @@ export type Round = {
   ordered?: boolean;
 };
 
-type Progress = { round: number; got: number; won: boolean };
+/** `cheer` and `oops` count down while the buddy celebrates or shakes its head. `idle` is how long the child has gone without a catch. */
+type Progress = { round: number; got: number; won: boolean; cheer: number; oops: number; idle: number };
+
+const CHEER = 2.2;
+const OOPS = 0.8;
+/** A child who has waited this long gets a hint. */
+const HINT_AFTER = 7;
+
+/** Makes the buddy react to what just happened, and starts the wait for a hint again. */
+function reacted<S extends Progress>(beat: Beat<S>): Beat<S> {
+  if (beat.sound === "wrong") return { ...beat, state: { ...beat.state, oops: OOPS, cheer: 0, idle: 0 } };
+  if (beat.sound === "correct" || beat.sound === "pop" || beat.sound === "celebrate") return { ...beat, state: { ...beat.state, cheer: CHEER, oops: 0, idle: 0 } };
+  return beat;
+}
+
+/** Counts the timers down. */
+const tick = <S extends Progress>(s: S, dt: number): S => ({ ...s, cheer: Math.max(0, s.cheer - dt), oops: Math.max(0, s.oops - dt), idle: s.idle + dt });
+
+/** The buddy's pose: celebrating, shaking its head, or as the game says. */
+function pose(s: Progress, way: number, rest: number): Pick<Hero, "turn" | "clip"> {
+  if (s.won) return { turn: 0, clip: "happy" };
+  if (way) return { turn: facing(way, rest), clip: "walk" };
+  if (s.cheer > 0) return { turn: rest, clip: "happy" };
+  if (s.oops > 0) return { turn: Math.PI + Math.sin(s.oops * 38) * 0.7, clip: "idle" };
+  return { turn: facing(way, rest), clip: way ? "walk" : "idle" };
+}
 
 const wanted = (r: Round, got: number) => (r.ordered ? r.good[got].name : null);
 
@@ -132,7 +164,7 @@ const roundHud = (rounds: Round[], s: Progress) => {
   const r = rounds[s.round];
   const goal = r.ordered ? r.good.length : r.goal;
   const spelled = r.ordered ? `  ${r.good.map((g, i) => (i < s.got ? g.name : "_")).join(" ")}` : "";
-  return { task: r.ask + spelled, score: `${Math.min(s.got, goal)} / ${goal}${rounds.length > 1 ? ` · Round ${s.round + 1} of ${rounds.length}` : ""}` };
+  return { task: r.ask + spelled, stars: r.ordered ? undefined : { got: Math.min(s.got, goal), goal }, score: `${Math.min(s.got, goal)} / ${goal}${rounds.length > 1 ? ` · Round ${s.round + 1} of ${rounds.length}` : ""}` };
 };
 
 /* ---------- Conveyor belt ---------- */
@@ -143,8 +175,10 @@ export type BeltState = Progress & {
   x: number;
   way: number;
   belt: Crate[];
-  /** Things on their way into the basket. */
-  flying: { key: number; token: Token; x: number; t: number }[];
+  /** Where the buddy is walking to after a tap, if anywhere. */
+  aim: number | null;
+  /** Things on their way into the basket, and where along the belt the buddy stands to catch them. */
+  flying: { key: number; token: Token; x: number; to: number; t: number }[];
   count: number;
   time: number;
 };
@@ -167,15 +201,32 @@ export function conveyor(title: string, rounds: Round[], speed: number, setting:
     return big && made.type === "board" ? { ...made, width: BIG_CARD, big } : made;
   };
   const empty = (s: BeltState): BeltState => ({ ...s, belt: [] });
+  /** Picks up one crate: it is counted if it is wanted, and the child is told if it is not. */
+  const grab = (s: BeltState, near: Crate, to = s.x): Beat<BeltState> => {
+    const r = rounds[s.round];
+    if (!isGood(r, s.got, near.token)) return reacted(miss(s, near.token, r, s.got));
+    const state = { ...s, belt: s.belt.filter((c) => c !== near), flying: [...s.flying, { key: near.key, token: near.token, x: near.x, to, t: 0 }] };
+    return reacted(collect(rounds, state, near.token, empty));
+  };
   return {
     title,
     setting,
     intro: `${title}! ${rounds[0].ask}`,
-    controls: ["← → arrow keys: walk", "Space: grab the thing in front of you"],
-    start: () => ({ round: 0, got: 0, won: false, x: 0, way: 0, belt: [], flying: [], count: 0, time: 0 }),
+    controls: big ? ["Tap the right one on the belt!"] : ["← → arrow keys: walk", "Space: grab the thing in front of you"],
+    tapOnly: big,
+    start: () => ({ round: 0, got: 0, won: false, cheer: 0, oops: 0, idle: 0, x: 0, way: 0, aim: null, belt: [], flying: [], count: 0, time: 0 }),
     step(s, dt, held) {
       if (s.won) return { state: s };
-      const { x, way } = walk(s.x, held, dt, -5.2, 5.2);
+      let { x, way } = walk(s.x, held, dt, -5.2, 5.2);
+      let aim = s.aim;
+      // After a tap the buddy hurries to the crate that was tapped. Keys and buttons take over again once it arrives.
+      if (aim !== null) {
+        const gap = aim - s.x;
+        const move = Math.min(Math.abs(gap), TAP_SPEED * dt);
+        x = s.x + Math.sign(gap) * move;
+        way = move > 0 ? Math.sign(gap) : 0;
+        if (Math.abs(gap) <= move) aim = null;
+      }
       const belt = s.belt.map((c) => ({ ...c, x: c.x - speed * dt })).filter((c) => c.x > BELT_TO);
       let { count } = s;
       if (!belt.length || belt[belt.length - 1].x < BELT_FROM - gap) {
@@ -183,16 +234,21 @@ export function conveyor(title: string, rounds: Round[], speed: number, setting:
         count += 1;
       }
       const flying = s.flying.map((f) => ({ ...f, t: f.t + dt })).filter((f) => f.t < 0.55);
-      return { state: { ...s, x, way, belt, count, flying, time: s.time + dt } };
+      return { state: { ...tick(s, dt), x, way, aim, belt, count, flying, time: s.time + dt } };
     },
     press(s, key) {
       if (s.won || (key !== "act" && key !== "jump")) return { state: s };
       const near = s.belt.filter((c) => Math.abs(c.x - s.x) < reach).sort((a, b) => Math.abs(a.x - s.x) - Math.abs(b.x - s.x))[0];
       if (!near) return { state: s, sound: "tap" };
-      const r = rounds[s.round];
-      if (!isGood(r, s.got, near.token)) return miss(s, near.token, r, s.got);
-      const state = { ...s, belt: s.belt.filter((c) => c !== near), flying: [...s.flying, { key: near.key, token: near.token, x: near.x, t: 0 }] };
-      return collect(rounds, state, near.token, empty);
+      return grab(s, near);
+    },
+    tap(s, command) {
+      const crate = command.startsWith("grab:") ? s.belt.find((c) => c.key === Number(command.slice(5))) : undefined;
+      if (s.won || !crate) return { state: s };
+      // The buddy walks to the crate, then catches it there.
+      const to = clamp(crate.x, -5.2, 5.2);
+      const beat = grab(s, crate, to);
+      return { ...beat, state: { ...beat.state, aim: to } };
     },
     view(s) {
       const things: Thing[] = [
@@ -206,16 +262,19 @@ export function conveyor(title: string, rounds: Round[], speed: number, setting:
       }
       for (const x of [-6.7, -3.35, 0, 3.35, 6.7]) things.push({ type: "block", id: `leg-${x}`, at: [x, 0.12, -0.35], size: [0.3, 0.3, 1.2], colour: "#2d3748" });
       // The place the hero can reach.
-      things.push({ type: "pad", id: "reach", live: true, at: [s.x, 0, big ? 1.7 : 0.62], size: [reach * 1.7, 0.5], colour: "#ffe45c" });
-      for (const c of s.belt) things.push(crate(c.token.show, { id: `box-${s.round}-${c.key}`, live: true, at: [c.x, BELT_TOP, -0.35], turn: 0, ring: Math.abs(c.x - s.x) < reach ? "pick" : undefined }));
+      // Tapping needs no reach, so there is no pad and no ring.
+      if (!big) things.push({ type: "pad", id: "reach", live: true, at: [s.x, 0, 0.62], size: [reach * 1.7, 0.5], colour: "#ffe45c" });
+      // After a wait, a wanted crate glows to show the child what to tap.
+      const hint = big && s.idle > HINT_AFTER ? s.belt.filter((c) => isGood(rounds[s.round], s.got, c.token) && c.x > -4.5 && c.x < 5.4).sort((a, b) => a.x - b.x)[0] : undefined;
+      for (const c of s.belt) things.push(crate(c.token.show, { id: `box-${s.round}-${c.key}`, live: true, at: [c.x, BELT_TOP, -0.35], turn: 0, tap: big ? `grab:${c.key}` : undefined, ring: c === hint || (!big && Math.abs(c.x - s.x) < reach) ? "pick" : undefined }));
       for (const f of s.flying) {
         const p = f.t / 0.55;
-        things.push(crate(f.token.show, { id: `fly-${f.key}`, live: true, at: [f.x + (s.x - f.x) * p, BELT_TOP + Math.sin(p * Math.PI) * 1.8, -0.35 + 1.9 * p], turn: 0 }));
+        things.push(crate(f.token.show, { id: `fly-${f.key}`, live: true, at: [f.x + (f.to - f.x) * p, BELT_TOP + Math.sin(p * Math.PI) * 1.8, -0.35 + 1.9 * p], turn: 0 }));
       }
-      const hero: Hero = { x: s.x, y: 0, z: big ? 3.3 : 1.55, turn: facing(s.way, s.won ? 0 : Math.PI), clip: s.won ? "happy" : s.way ? "walk" : "idle" };
+      const hero: Hero = { x: s.x, y: 0, z: big ? 3.3 : 1.55, ...pose(s, s.way, Math.PI) };
       return { things, width: 12.4, focus: 0, lookAt: big ? 1.35 : 0.9, hero };
     },
-    hud: (s) => ({ ...roundHud(rounds, s), act: "Grab" }),
+    hud: (s) => ({ ...roundHud(rounds, s), act: big ? undefined : "Grab" }),
     won: (s) => s.won,
     bot(s) {
       const r = rounds[s.round];
@@ -231,7 +290,8 @@ export function conveyor(title: string, rounds: Round[], speed: number, setting:
 
 /* ---------- Balloon pop ---------- */
 
-type Balloon = { key: number; token: Token; x: number; y: number; colour: string };
+/** `hit` marks a balloon a star is already flying to: it can no longer be tapped. */
+type Balloon = { key: number; token: Token; x: number; y: number; colour: string; hit?: boolean };
 
 export type PopState = Progress & {
   x: number;
@@ -245,11 +305,15 @@ export type PopState = Progress & {
   wait: number;
   /** Time left showing the throwing pose. */
   throwing: number;
+  /** Stars thrown at a tapped balloon. The balloon pops when the star arrives. */
+  volley: { key: number; from: [number, number]; to: [number, number]; t: number }[];
 };
 
 const LANES = [-4.4, -2.2, 0, 2.2, 4.4];
 const BIG_LANES = [-4.2, -1.4, 1.4, 4.2];
 const TOP = 5;
+/** How long a star takes to reach a tapped balloon. */
+const VOLLEY = 0.7;
 const COLOURS = ["#ff5a6e", "#3ba9ff", "#4cc36b", "#ffc83d", "#9b5be0", "#ff8a3d"];
 
 export function popping(title: string, rounds: Round[], speed: number, options: { setting?: Setting; /** Large balloons and writing, for KG. */ big?: boolean; /** Balloons are coloured to match what they are called. */ colourOf?: (name: string) => string } = {}): MiniGame<PopState> {
@@ -262,8 +326,9 @@ export function popping(title: string, rounds: Round[], speed: number, options: 
     title,
     setting: options.setting ?? "garden",
     intro: `${title}! ${rounds[0].ask}`,
-    controls: ["← → arrow keys: walk", "Space: throw a star up at a balloon"],
-    start: () => ({ round: 0, got: 0, won: false, x: 0, way: 0, balloons: [], stars: [], burst: [], count: 0, shots: 0, wait: 0, throwing: 0 }),
+    controls: big ? ["Tap the right balloon to pop it!"] : ["← → arrow keys: walk", "Space: throw a star up at a balloon"],
+    tapOnly: big,
+    start: () => ({ round: 0, got: 0, won: false, cheer: 0, oops: 0, idle: 0, x: 0, way: 0, balloons: [], stars: [], burst: [], count: 0, shots: 0, wait: 0, throwing: 0, volley: [] }),
     step(s, dt, held) {
       if (s.won) return { state: s };
       const { x, way } = walk(s.x, held, dt, -4.8, 4.8);
@@ -283,12 +348,16 @@ export function popping(title: string, rounds: Round[], speed: number, options: 
           wait = big ? 1.6 : 1.15;
         }
       }
-      let next: PopState = { ...s, x, way, count, wait, balloons, throwing: Math.max(0, s.throwing - dt), burst: s.burst.map((b) => ({ ...b, t: b.t - dt })).filter((b) => b.t > 0) };
+      // Thrown stars that have arrived pop their balloon.
+      const landed = s.volley.filter((v) => v.t + dt >= VOLLEY);
+      const burst = [...s.burst, ...landed.map((v) => ({ key: v.key, x: v.to[0], y: v.to[1], t: 0.45 }))];
+      if (landed.length) balloons = balloons.filter((b) => !landed.some((v) => v.key === b.key));
+      let next: PopState = { ...tick(s, dt), x, way, volley: s.volley.filter((v) => v.t + dt < VOLLEY).map((v) => ({ ...v, t: v.t + dt })), count, wait, balloons, throwing: Math.max(0, s.throwing - dt), burst: burst.map((b) => ({ ...b, t: b.t - dt })).filter((b) => b.t > 0) };
       let beat: Beat<PopState> | null = null;
       const stars: PopState["stars"] = [];
       for (const star of s.stars) {
         const moved = { ...star, y: star.y + 8.5 * dt };
-        const hit = balloons.find((b) => Math.abs(b.x - moved.x) < near && Math.abs(b.y + 0.45 - moved.y) < tallness);
+        const hit = balloons.find((b) => !b.hit && Math.abs(b.x - moved.x) < near && Math.abs(b.y + 0.45 - moved.y) < tallness);
         if (!hit) {
           if (moved.y < TOP + 1) stars.push(moved);
           continue;
@@ -297,12 +366,23 @@ export function popping(title: string, rounds: Round[], speed: number, options: 
         next = { ...next, balloons, burst: [...next.burst, { key: hit.key, x: hit.x, y: hit.y, t: 0.45 }] };
         const r = rounds[next.round];
         beat = isGood(r, next.got, hit.token) ? collect(rounds, next, hit.token, empty) : miss(next, hit.token, r, next.got);
+        beat = reacted(beat);
         next = beat.state;
         // A new round clears the sky, so later stars have nothing to hit.
         if (next.round !== s.round) return { ...beat, state: next };
       }
       next = { ...next, stars };
       return beat ? { ...beat, state: next, sound: beat.sound === "correct" ? "pop" : beat.sound } : { state: next };
+    },
+    tap(s, command) {
+      const balloon = command.startsWith("pop:") ? s.balloons.find((b) => b.key === Number(command.slice(4)) && !b.hit) : undefined;
+      if (s.won || !balloon) return { state: s };
+      // The answer counts at once. The buddy throws a star, and the balloon pops when it arrives.
+      const throwStar = { key: balloon.key, from: [s.x, 1.9] as [number, number], to: [balloon.x, balloon.y + 0.45] as [number, number], t: 0 };
+      const next: PopState = { ...s, throwing: VOLLEY, balloons: s.balloons.map((b) => (b === balloon ? { ...b, hit: true } : b)), volley: [...s.volley, throwStar] };
+      const r = rounds[s.round];
+      const beat = isGood(r, s.got, balloon.token) ? collect(rounds, next, balloon.token, empty) : miss(next, balloon.token, r, next.got);
+      return reacted({ ...beat, sound: beat.sound === "correct" ? "pop" : beat.sound });
     },
     press(s, key) {
       if (s.won || (key !== "act" && key !== "jump")) return { state: s };
@@ -311,17 +391,22 @@ export function popping(title: string, rounds: Round[], speed: number, options: 
     },
     view(s) {
       const things: Thing[] = [];
+      const wantedNow = big && s.idle > HINT_AFTER ? s.balloons.filter((b) => !b.hit && isGood(rounds[s.round], s.got, b.token) && b.y < 3.4).sort((a, b) => b.y - a.y)[0] : undefined;
       for (const b of s.balloons) {
         const text = "text" in b.token.show ? b.token.show.text : undefined;
-        things.push({ type: "balloon", id: `balloon-${s.round}-${b.key}`, live: true, at: [b.x, b.y, -0.4], colour: b.colour, text, big });
+        things.push({ type: "balloon", id: `balloon-${s.round}-${b.key}`, live: true, at: [b.x, b.y, -0.4], colour: b.colour, text, big, tap: big && !b.hit ? `pop:${b.key}` : undefined, ring: b === wantedNow ? "pick" : undefined });
       }
       for (const star of s.stars) things.push({ type: "star", id: `star-${star.key}`, live: true, at: [star.x, star.y, -0.4] });
+      for (const v of s.volley) {
+        const p = Math.min(1, v.t / VOLLEY);
+        things.push({ type: "star", id: `volley-${v.key}`, live: true, at: [v.from[0] + (v.to[0] - v.from[0]) * p, v.from[1] + (v.to[1] - v.from[1]) * p, -0.4] });
+      }
       for (const b of s.burst) things.push({ type: "fx", id: `burst-${b.key}`, at: [b.x, b.y, -0.4], fx: "frost" });
-      things.push({ type: "pad", id: "aim", live: true, at: [s.x, 0, 0.3], size: [1.2, 1.2], colour: "#ffe45c", round: true });
-      const hero: Hero = { x: s.x, y: 0, z: 0.5, turn: facing(s.way, s.throwing || s.won ? 0 : Math.PI), clip: s.won ? "happy" : s.way ? "walk" : "idle" };
+      if (!big) things.push({ type: "pad", id: "aim", live: true, at: [s.x, 0, 0.3], size: [1.2, 1.2], colour: "#ffe45c", round: true });
+      const hero: Hero = { x: s.x, y: 0, z: 0.5, ...pose(s, s.way, s.throwing ? 0 : Math.PI) };
       return { things, width: big ? 11.8 : 11.4, focus: 0, lookAt: big ? 2.85 : 2.2, hero };
     },
-    hud: (s) => ({ ...roundHud(rounds, s), act: "Throw star" }),
+    hud: (s) => ({ ...roundHud(rounds, s), act: big ? undefined : "Throw star" }),
     won: (s) => s.won,
     bot(s) {
       const r = rounds[s.round];

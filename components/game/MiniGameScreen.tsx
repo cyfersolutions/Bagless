@@ -125,6 +125,14 @@ export function MiniGameScreen({ game, buddy, onWin, onLeave }: Props) {
     };
   }, [phase, begin, press]);
 
+  // Tapping a thing in the scene, for the games that are played that way.
+  const tap = useCallback(
+    (command: string) => {
+      if (phase === "playing" && game.tap) apply(game.tap(latest.current, command));
+    },
+    [phase, game, apply],
+  );
+
   const hold = useCallback((way: "left" | "right", on: boolean) => {
     held.current = { ...held.current, [way]: on };
   }, []);
@@ -135,13 +143,24 @@ export function MiniGameScreen({ game, buddy, onWin, onLeave }: Props) {
   return (
     <div className="stage game-stage bg-[#bfe9ff] text-[#16213e]">
       <div className="absolute inset-0">
-        <Screen game={game} state={state} buddy={buddy} fallback={view} />
+        <Screen game={game} state={state} buddy={buddy} fallback={view} onTap={tap} />
       </div>
 
       <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex flex-col items-center gap-2 p-2">
         <p data-speak className="game-task pointer-events-auto">{hud.task}</p>
         <p className="flex items-center gap-2 rounded-full bg-[#16213e] px-4 py-1 text-lg font-bold text-white" role="status">
-          <Star className="size-5 fill-[#ffd21f] text-[#ffd21f]" /> {hud.score}
+          {hud.stars && game.tapOnly ? (
+            // Big stars fill up, so a child who cannot read numbers can still see how far along they are.
+            <span className="flex items-center gap-1" aria-label={hud.score}>
+              {Array.from({ length: hud.stars.goal }, (_, i) => (
+                <Star key={i} className={i < hud.stars!.got ? "size-9 fill-[#ffd21f] text-[#ffd21f]" : "size-9 fill-transparent text-white/50"} strokeWidth={2.5} />
+              ))}
+            </span>
+          ) : (
+            <>
+              <Star className="size-5 fill-[#ffd21f] text-[#ffd21f]" /> {hud.score}
+            </>
+          )}
         </p>
       </header>
 
@@ -160,7 +179,7 @@ export function MiniGameScreen({ game, buddy, onWin, onLeave }: Props) {
         </motion.section>
       )}
 
-      {phase === "playing" && !hud.question && (
+      {phase === "playing" && !hud.question && !game.tapOnly && (
         <>
           <div className="absolute bottom-3 left-3 z-30 flex gap-3">
             <HoldButton way="left" onHold={hold} />
@@ -195,7 +214,7 @@ export function MiniGameScreen({ game, buddy, onWin, onLeave }: Props) {
                       {line}
                     </li>
                   ))}
-                  <li className="text-base font-medium opacity-75">On a tablet, use the buttons on the screen.</li>
+                  {!game.tapOnly && <li className="text-base font-medium opacity-75">On a tablet, use the buttons on the screen.</li>}
                 </ul>
               )}
               <div className="flex flex-wrap justify-center gap-3">
@@ -241,12 +260,12 @@ function HoldButton({ way, onHold }: { way: "left" | "right"; onHold: (way: "lef
 }
 
 /** The 3D view. Tall screens ask the game for a narrower layout. */
-function Screen({ game, state, buddy, fallback }: { game: AnyGame; state: unknown; buddy: Buddy; fallback: ReturnType<AnyGame["view"]> }) {
+function Screen({ game, state, buddy, fallback, onTap }: { game: AnyGame; state: unknown; buddy: Buddy; fallback: ReturnType<AnyGame["view"]>; onTap: (command: string) => void }) {
   const [tall, setTall] = useState(() => window.innerWidth < window.innerHeight);
   useEffect(() => {
     const measure = () => setTall(window.innerWidth < window.innerHeight);
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
   }, []);
-  return <GameScene view={tall ? game.view(state, true) : fallback} setting={game.setting} buddy={buddy} />;
+  return <GameScene view={tall ? game.view(state, true) : fallback} setting={game.setting} buddy={buddy} onTap={onTap} />;
 }

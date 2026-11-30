@@ -14,10 +14,8 @@ import { LabelStage } from "./Label";
 import { Safe } from "./Model";
 import { Sky } from "./Sky";
 
-const nothing = () => {};
-
 /** Draws a game: the things in it, and the buddy the child is steering. */
-export default function GameScene({ view, setting, buddy }: { view: GameView; setting: Setting; buddy: Buddy }) {
+export default function GameScene({ view, setting, buddy, onTap }: { view: GameView; setting: Setting; buddy: Buddy; onTap: (command: string) => void }) {
   const world = getWorld(buddy.id);
   return (
     <LabelStage>
@@ -28,7 +26,7 @@ export default function GameScene({ view, setting, buddy }: { view: GameView; se
         <GameCamera view={view} />
         <Backdrop world={world} setting={setting} />
         {view.things.map((thing) => (
-          <Placed key={thing.id} thing={thing} onTap={nothing} />
+          <Placed key={thing.id} thing={thing} onTap={onTap} />
         ))}
         <Safe>
           <Player hero={view.hero} buddy={buddy} />
