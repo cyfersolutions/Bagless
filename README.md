@@ -23,6 +23,32 @@ The child picks a buddy, and the buddy brings a village of their own: buildings,
 
 A soccer buddy is planned.
 
+## Sign in
+
+The app starts on the dashboard's sign-in screen (`public/dashboard/index.html`). Where someone goes next is decided in `lib/session.ts`:
+
+| Account | Goes to |
+|---|---|
+| KG student | The KG school |
+| Grades 1–3 student | The Grades 1–3 world |
+| Grades 4–5 student | The dashboard, with a **Go to my world** button |
+| Teacher, admin, parent and other staff | The dashboard |
+
+The name and class come from the account. Each account keeps its own stars and homework in the browser. A signed-in child signs out from the buddy screen.
+
+**This is a demo sign-in, not security.** The password is filled in and anyone can pick any account, including the admin. Real use needs sign-in checked by a server.
+
+The dashboard page tells the app who signed in or out with `tellApp` in its `login()` and `logout()`. **If the dashboard file is exported again, add those lines back**, or signing in will not move anyone to a world. Without the dashboard file, the app asks for a name and class instead.
+
+## The KG school
+
+KG learns in a school instead of a village: **outside → hall → corridor → classroom**. The hall has a door for each subject with a living character beside it, a corridor has a door for each chapter, and in the classroom the lessons are on the board. Tapping a letter brings it to life; when it has finished talking, the lesson's Story part is passed and Play opens.
+
+- Only **Letters** has classrooms so far. Numbers and Shapes doors lead to their village paths. To add a subject, put it in `SCHOOL_SUBJECTS` (`lib/schoolhouse.ts`) and check its characters' lines in `actsFor`.
+- The talking characters are made in code (`components/three/Mascot.tsx`; face placement in `lib/mascot.ts`). Mouths follow the loudness of the voice, not the shapes of sounds.
+- The school's front screen credits the CC BY models. Keep that credit if you change the screen.
+- Grades 1–5 still use the village.
+
 ## Games
 
 Each class has six games under the **Games** button: conveyor belts, balloon pop and hurdle adventures. KG's letter, number, shape and colour lessons use them as their "play" step. Keys: ← → to move, Space to grab, throw or jump, 1–3 to answer. Tablets use the on-screen buttons. Game rules are in `lib/games/`.
@@ -74,4 +100,4 @@ Restart `npm run dev` afterwards. Without a key, the app uses the browser's voic
 - The buddy's chat replies are written in advance; it is not an AI chatbot.
 - Homework is chosen by the app, not set by a teacher.
 - Attendance means "opened the app and tapped the stamp". It is not a school register.
-- Everything is saved in one browser. There are no accounts or backend.
+- Everything is saved in one browser. The accounts are demo accounts, and there is no backend.

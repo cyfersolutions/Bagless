@@ -25,11 +25,18 @@ export type Progress = {
 const KEY = "little-worlds:v1";
 const EMPTY: Progress = { name: "", level: null, buddy: null, muted: false, lessons: {}, days: [], homework: null };
 
-function load(): Progress {
+/** A signed-in child: their class and name come from their account. */
+export type Learner = { id: string; name: string; level: LevelId };
+
+/** Each account keeps its own stars and homework, even on a shared computer. */
+const keyFor = (learner?: Learner) => (learner ? `${KEY}:${learner.id}` : KEY);
+
+function load(learner?: Learner): Progress {
+  const mine = learner ? { name: learner.name, level: learner.level } : null;
   try {
-    const raw = window.localStorage.getItem(KEY);
-    if (!raw) return EMPTY;
-    const saved: Progress = { ...EMPTY, ...JSON.parse(raw) };
+    const raw = window.localStorage.getItem(keyFor(learner));
+    if (!raw) return { ...EMPTY, ...mine };
+    const saved: Progress = { ...EMPTY, ...JSON.parse(raw), ...mine };
     // A buddy or class saved by another version may be gone; the child picks again and keeps their stars.
     return {
       ...saved,
@@ -37,21 +44,22 @@ function load(): Progress {
       level: LEVELS.some((l) => l.id === saved.level) ? saved.level : null,
     };
   } catch {
-    return EMPTY;
+    return { ...EMPTY, ...mine };
   }
 }
 
 /** Browser-only: the game is loaded with `ssr: false`. */
-export function useProgress() {
-  const [progress, setProgress] = useState<Progress>(load);
+export function useProgress(learner?: Learner) {
+  const [progress, setProgress] = useState<Progress>(() => load(learner));
+  const key = keyFor(learner);
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(KEY, JSON.stringify(progress));
+      window.localStorage.setItem(key, JSON.stringify(progress));
     } catch {
       // Storage can be full or blocked; the game still works for this visit.
     }
-  }, [progress]);
+  }, [key, progress]);
 
   const update = useCallback((patch: Partial<Progress>) => setProgress((p) => ({ ...p, ...patch })), []);
 

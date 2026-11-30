@@ -268,7 +268,7 @@ function Part({ part, items, shadows }: { part: Mesh; items: Placement[]; shadow
   return <instancedMesh ref={ref} args={[part.geometry, part.material, items.length]} castShadow={shadows} receiveShadow />;
 }
 
-export type Clip = "idle" | "walk" | "run" | "happy" | "eat" | "jump";
+export type Clip = "idle" | "walk" | "run" | "happy" | "eat" | "jump" | "sit";
 
 /** Animation names in the character and animal packs, in order of preference. */
 const CLIPS: Record<Clip, string[]> = {
@@ -278,6 +278,7 @@ const CLIPS: Record<Clip, string[]> = {
   happy: ["Victory", "Wave", "Jump", "Jump_toIdle", "Jump_ToIdle"],
   eat: ["Eating", "Idle"],
   jump: ["Jump", "Jump_Idle", "Run"],
+  sit: ["SitDown"],
 };
 
 const WEAPONS = ["Pistol"];
@@ -338,7 +339,8 @@ function Rig({ src, height, clip = "idle", pace = 1, colors }: ActorProps) {
     const name = [...CLIPS[clip], "Idle"].find((n) => actions[n]);
     const action = name ? actions[name] : null;
     if (!action) return;
-    const once = clip === "happy" || clip === "jump";
+    // These play through once and stay on their last pose.
+    const once = clip === "happy" || clip === "jump" || clip === "sit";
     action.reset().setLoop(once ? LoopOnce : LoopRepeat, once ? 1 : Infinity);
     Object.assign(action, { clampWhenFinished: once });
     action.fadeIn(0.2).play();

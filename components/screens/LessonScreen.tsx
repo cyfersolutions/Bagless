@@ -26,14 +26,18 @@ type Props = {
   lesson: Lesson;
   buddy: Buddy;
   record: LessonProgress | undefined;
+  /** Which part to open at, when the child chose one. */
+  startPart?: number;
+  /** What the child goes back to. */
+  place?: "house" | "classroom";
   onPass: (partIndex: number, stars?: number) => void;
   onClose: () => void;
 };
 
-export function LessonScreen({ subject, lesson, buddy, record, onPass, onClose }: Props) {
+export function LessonScreen({ subject, lesson, buddy, record, startPart, place = "house", onPass, onClose }: Props) {
   const done = record?.done ?? 0;
   // Resume where the child left off; a finished lesson replays from the start.
-  const [part, setPart] = useState(() => (done >= PART_COUNT ? 0 : done));
+  const [part, setPart] = useState(() => startPart ?? (done >= PART_COUNT ? 0 : done));
   const [result, setResult] = useState<number | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [justPassed, setJustPassed] = useState(false);
@@ -76,7 +80,7 @@ export function LessonScreen({ subject, lesson, buddy, record, onPass, onClose }
       style={{ background: `linear-gradient(160deg, ${subject.color}, ${subject.deep})` }}
     >
       <header className="flex flex-wrap items-center gap-3">
-        <ChunkyButton round light label="Back to the house" onClick={onClose}>
+        <ChunkyButton round light label={`Back to the ${place}`} onClick={onClose}>
           <X className="size-8" strokeWidth={3} />
         </ChunkyButton>
         <div className="flex min-w-0 flex-1 items-center gap-3 rounded-full bg-white py-2 pr-5 pl-2">
@@ -131,7 +135,7 @@ export function LessonScreen({ subject, lesson, buddy, record, onPass, onClose }
         </div>
         {result !== null ? (
           <ChunkyButton color="#4cc36b" deep="#2a8c45" onClick={onClose}>
-            Back to the house <ArrowRight className="size-8" strokeWidth={3} />
+            Back to the {place} <ArrowRight className="size-8" strokeWidth={3} />
           </ChunkyButton>
         ) : (
           part < 2 && (

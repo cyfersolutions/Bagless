@@ -582,6 +582,97 @@ button:enabled {
   }
 }
 
+/* The school */
+.school-title {
+  border: 4px solid #ff9f3d;
+  border-radius: 999px;
+  background: #fffdf3;
+  box-shadow: 0 6px 0 #d9761a;
+  padding: 0.35rem 1.5rem;
+  color: #16213e;
+  font-family: "Andika", var(--font-sans);
+  font-size: clamp(1.3rem, 4.5vh, 2.6rem);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+.door-sign {
+  border: 5px solid #ff9f3d;
+  border-radius: 20px;
+  background: #fffdf3;
+  box-shadow: 0 6px 0 rgb(0 0 0 / 0.25);
+  padding: 0.1rem 1.1rem;
+  color: #16213e;
+  font-family: "Andika", var(--font-sans);
+  font-size: clamp(1.2rem, 4vh, 2.4rem);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.door-sign-main {
+  border-color: #2f9e44;
+  background: #3fbf5f;
+  color: white;
+  animation: invite 1.4s ease-in-out infinite;
+}
+.door-note {
+  display: block;
+  border-radius: 999px;
+  background: rgb(255 253 243 / 0.95);
+  padding: 0.1rem 0.8rem;
+  color: #8a5a00;
+  font-size: clamp(0.9rem, 2.6vh, 1.4rem);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.door-note-next {
+  background: #3fbf5f;
+  color: white;
+  animation: invite 1.4s ease-in-out infinite;
+}
+.school-stage {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem 1rem;
+}
+.school-caption {
+  max-width: 60rem;
+  border: 5px solid #ff9f3d;
+  border-radius: 24px;
+  background: #fffdf3;
+  box-shadow: 0 6px 0 #d9761a;
+  padding: 0.3rem 1.25rem;
+  color: #16213e;
+  font-family: "Andika", var(--font-sans);
+  font-size: clamp(1.4rem, min(5.5vh, 4.5vw), 3.2rem);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+.school-credits {
+  position: absolute;
+  bottom: 0.4rem;
+  left: 0.6rem;
+  z-index: 30;
+  max-width: min(26rem, 45vw);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.75);
+  padding: 0.15rem 0.5rem;
+  color: #2b2350;
+  font-size: 0.7rem;
+  line-height: 1.25;
+}
+@media (max-width: 760px) {
+  .school-credits {
+    bottom: 7rem;
+    max-width: 80vw;
+  }
+}
+
 /* The water lab */
 .lab-round {
   display: flex;

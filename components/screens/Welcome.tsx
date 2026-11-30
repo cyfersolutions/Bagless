@@ -80,9 +80,9 @@ export function ChooseLevel({ name, selected, onChoose }: { name: string; select
   );
 }
 
-type BuddyProps = { name: string; level: Level; selected: BuddyId | null; onChoose: (id: BuddyId) => void; onChangeLevel: () => void };
+type BuddyProps = { name: string; level: Level; selected: BuddyId | null; onChoose: (id: BuddyId) => void; onChangeLevel?: () => void; onSignOut?: () => void };
 
-export function ChooseBuddy({ name, level, selected, onChoose, onChangeLevel }: BuddyProps) {
+export function ChooseBuddy({ name, level, selected, onChoose, onChangeLevel, onSignOut }: BuddyProps) {
   const [picked, setPicked] = useState<BuddyId>(selected ?? "wizard");
   const [wave, setWave] = useState(0);
   const buddy = buddyById(picked);
@@ -98,10 +98,17 @@ export function ChooseBuddy({ name, level, selected, onChoose, onChangeLevel }: 
   return (
     <main className="fixed inset-0">
       <BuddyPickerScene look={level.look} picked={picked} wave={wave} onPick={pick} />
-      <div className="absolute top-3 left-3 z-50 sm:top-5 sm:left-5">
-        <button type="button" className="rounded-full bg-white px-4 py-2 text-lg font-semibold shadow-lg" onClick={onChangeLevel}>
-          ← {level.name} · Change class
-        </button>
+      <div className="absolute top-3 left-3 z-50 flex gap-2 sm:top-5 sm:left-5">
+        {onChangeLevel && (
+          <button type="button" className="rounded-full bg-white px-4 py-2 text-lg font-semibold shadow-lg" onClick={onChangeLevel}>
+            ← {level.name} · Change class
+          </button>
+        )}
+        {onSignOut && (
+          <button type="button" className="rounded-full bg-white px-4 py-2 text-lg font-semibold shadow-lg" onClick={onSignOut}>
+            ← {level.name} · Sign out
+          </button>
+        )}
       </div>
       <header className="pointer-events-none absolute inset-x-0 top-0 z-40 flex flex-col items-center gap-2 p-3 pt-24 text-center sm:pt-4">
         <h1 className="pointer-events-auto rounded-full bg-white px-6 py-2 text-3xl font-bold shadow-lg sm:text-4xl">Pick your buddy, {name}!</h1>

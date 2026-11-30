@@ -18,6 +18,12 @@
 | `Kitchen Stove …`, `Kitchen Fridge Large …` (`.glb`), `Kitchen Sink …/` | Water lab | Kenney via Poly Pizza, CC0 |
 | `Kettle by Isa Lousberg …glb` | Water lab | Poly Pizza, CC0 |
 | `Globe by CreativeTrio …glb` | Water lab | Poly Pizza, CC0 |
+| `Schoolhouse by jeremy …glb` | KG school building | Poly Pizza, **CC BY 3.0: credit required** |
+| `Whiteboard by jeremy …glb` | KG classroom board | Poly Pizza, **CC BY 3.0: credit required** |
+| `Locker by J-Toastie …glb` | School lockers | Poly Pizza, **CC BY 3.0: credit required** |
+| `Wooden Door by Kenney …glb`, `Desk by Quaternius …glb`, `Backpack by Quaternius …glb` | School | Poly Pizza, CC0 |
+| `kenney_furniture-kit/Models/GLTF format` | Desks, chairs, shelves, floor and classroom things. Its other formats are in `.vercelignore` | kenney.nl, CC0 (License.txt) |
+| `characters/glTF/Suit_Female.gltf` | The teacher | Quaternius, CC0 |
 | `hospital-buildings/` | Health Town buildings | **Source and licence unknown: confirm** |
 | `vehicles/` | Health Town vehicles | **Source and licence unknown: confirm** |
 
@@ -44,4 +50,4 @@ If the CC BY models stay, the app needs a credits screen or page. There isn't on
 | `assets/audio/` | `tap`, `correct`, `wrong`, `celebrate`, `stamp`, `door`, `scroll`, `cow`, `horse`, `dog`, `deer`, `donkey`, `fox`, `splash`, `music`, `village-ambient` (`.mp3`) | Used instead of generated sounds |
 | `assets/lottie/` | `confetti.json`, `star-burst.json` | Used instead of the built-in confetti |
 | `assets/textures/` | `<village>-ground.jpg`, `<village>-path.jpg` (seamless), where village is `wizard`, `cowboy`, `doctor` or `astronaut` | Used instead of the painted ground |
-| `videos/` | `<lesson id>.mp4`, e.g. `letter-a.mp4` | Replaces that lesson's storybook |
+| `videos/` | `<lesson id>-<page>.mp4`, e.g. `s-matter-1.mp4` (a lesson's `clips` name replaces its id) | Plays as that story page. Rename a file when you change it, so browsers don't show the old copy |

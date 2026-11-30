@@ -56,6 +56,28 @@ export const LAB = {
   planks: town("planks"),
 };
 
+const furniture = (name: string) => url(`kenney_furniture-kit/Models/GLTF format/${name}.glb`);
+
+/** The school. The Kenney door faces sideways and the schoolhouse's front door is on one side, so both are turned. */
+export const SCHOOL = {
+  house: { src: url("Schoolhouse by jeremy - 5uBxCBp0os0.glb"), h: 8.2, turn: -Math.PI / 2 },
+  whiteboard: { src: url("Whiteboard by jeremy - cYQOKE7Wd7D.glb"), w: 7.8 },
+  door: { src: url("Wooden Door by Kenney - P09FqyST04.glb"), h: 3.3, turn: Math.PI / 2 },
+  locker: url("Locker by J-Toastie - aGmZ4jQD2y.glb"),
+  backpack: { src: url("Backpack by Quaternius - vF7TuXCPDH.glb"), h: 0.55 },
+  teacherDesk: { src: url("Desk by Quaternius - V86Go2rlnq.glb"), h: 1 },
+  desk: { src: furniture("desk"), h: 0.62 },
+  chair: { src: furniture("chair"), h: 0.62 },
+  bookcase: { src: furniture("bookcaseOpen"), h: 2 },
+  shelf: { src: furniture("bookcaseClosedWide"), h: 1.5 },
+  coats: { src: furniture("coatRackStanding"), h: 1.9 },
+  plant: { src: furniture("pottedPlant"), h: 1.3 },
+  bin: { src: furniture("trashcan"), h: 0.7 },
+  books: { src: furniture("books"), h: 0.3 },
+  rug: { src: furniture("rugRectangle"), w: 4.6 },
+  bench: { src: furniture("bench"), h: 0.95 },
+};
+
 export const BUDDY_MODELS: Record<BuddyId, string> = {
   wizard: character("Wizard"),
   cowboy: character("Cowboy_Male"),
@@ -80,6 +102,7 @@ export const SKIN_TONES: Record<string, string> = {
   Casual_Bald: "#8f5f3f",
   Doctor_Male_Old: "#d7a47e",
   Doctor_Female_Old: "#a56d48",
+  Suit_Female: "#b47a52",
   Viking_Male: "#d49a72",
   Casual3_Female: "#9c6843",
   Worker_Male: "#c68a62",

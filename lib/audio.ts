@@ -122,6 +122,14 @@ export function playSound(sound: Sound) {
   });
 }
 
+/** Silences speech and the background sounds, for leaving the world. */
+export function stopAllSound() {
+  stopSpeaking();
+  ambience.forEach((m) => m.pause());
+  ambience.length = 0;
+  ambienceStarted = false;
+}
+
 /** Browsers only allow looping audio after a tap, so call this from a click. */
 export function startAmbience() {
   if (ambienceStarted) return;
@@ -235,9 +243,55 @@ function browserSpeak(text: string, line: Line) {
   line.later(readingTime(text) * 3, line.end);
 }
 
+/* ---------- Moving mouths ---------- */
+
+/** Loudness is measured this many times a second. */
+const SLICES = 40;
+const envelopes = new Map<string, Float32Array>();
+let playingUrl: string | null = null;
+
+/**
+ * Measures how loud a voice clip is from start to end, so a character's mouth
+ * can follow it. The clip is only read here; how it plays is not touched.
+ */
+async function measure(url: string) {
+  if (envelopes.has(url) || typeof AudioContext === "undefined") return;
+  try {
+    const bytes = await (await fetch(url)).arrayBuffer();
+    context ??= new AudioContext();
+    const sound = await context.decodeAudioData(bytes);
+    const samples = sound.getChannelData(0);
+    const size = Math.floor(sound.sampleRate / SLICES);
+    const loud = new Float32Array(Math.ceil(samples.length / size));
+    let peak = 0.001;
+    for (let i = 0; i < loud.length; i++) {
+      let sum = 0;
+      const end = Math.min(samples.length, (i + 1) * size);
+      for (let k = i * size; k < end; k++) sum += samples[k] * samples[k];
+      loud[i] = Math.sqrt(sum / Math.max(1, end - i * size));
+      peak = Math.max(peak, loud[i]);
+    }
+    envelopes.set(url, loud.map((v) => Math.min(1, v / (peak * 0.7))));
+  } catch {
+    // Without a measurement the mouth simply moves in a talking rhythm.
+  }
+}
+
+/** How wide a talking mouth should be right now, from 0 (shut) to 1. */
+export function mouthOpen(): number {
+  if (!current) return 0;
+  const loud = playingUrl ? envelopes.get(playingUrl) : undefined;
+  if (loud && playing && !playing.paused) return loud[Math.floor(playing.currentTime * SLICES)] ?? 0;
+  // The browser's voice, or reading time: a rhythm like speech.
+  const t = Date.now() / 1000;
+  return Math.max(0, Math.sin(t * 17) * 0.6 + Math.sin(t * 7.3) * 0.4);
+}
+
 function playClip(url: string, text: string, line: Line) {
   const audio = new Audio(url);
   playing = audio;
+  playingUrl = url;
+  void measure(url);
   audio.onplaying = () => line.start();
   audio.onended = () => line.end();
   audio.onerror = () => {
@@ -299,6 +353,7 @@ export function stopSpeaking() {
   current?.cancel();
   playing?.pause();
   playing = null;
+  playingUrl = null;
   window.speechSynthesis?.cancel();
 }
 

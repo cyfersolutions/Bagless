@@ -49,6 +49,8 @@ export type Lesson = {
   icon: Visual;
   /** The "Play" part is a hands-on experiment. */
   experiment?: boolean;
+  /** The name its story videos are saved under, when it isn't the lesson's id. */
+  clips?: string;
   story: StoryPage[];
   /** Built on demand so every replay is shuffled differently. */
   makeGame: () => Game;
@@ -315,14 +317,16 @@ const WATER_QUIZ: [string, string, string, string][] = [
 
 const waterLab: Lesson = {
   id: "science-water-lab",
+  // Renamed when clips 1 and 2 changed places, so browsers don't show their old saved copies.
+  clips: "science-water-lab-v2",
   title: "The water lab",
   badge: "💧",
   icon: pic("🧪"),
   experiment: true,
   story: [
-    // These four pages match the four videos for this lesson, in order (public/videos/science-water-lab-1 to 4).
-    { visual: pic("🟥"), text: "Everything around you is made of matter. A solid, like this red block, keeps its own shape." },
+    // These four pages match the four videos for this lesson, in order (see `clips` above).
     { visual: pic("🧪"), text: "Matter comes in three states. A solid is like the block, a liquid is like the water, and a gas is like the air around us." },
+    { visual: pic("🟥"), text: "Everything around you is made of matter. A solid, like this red block, keeps its own shape." },
     { visual: pic("💧"), text: "A liquid flows. When you pour water, it takes the shape of whatever holds it, like a glass or a bowl." },
     { visual: pic("🎈"), text: "A gas spreads out and fills the space around it, like the air in a balloon. Steam is a hot gas, so always ask a grown-up near a real stove." },
   ],

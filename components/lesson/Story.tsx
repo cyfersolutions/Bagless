@@ -41,7 +41,7 @@ function Storytelling({ lesson, buddy, onDone }: { lesson: Lesson; buddy: Buddy;
   const [replay, setReplay] = useState(0);
   const current = lesson.story[page];
   // This page's own video, if one has been added. A video that fails to load falls back to the picture.
-  const clipUrl = useAsset()(`videos/${lesson.id}-${page + 1}.mp4`);
+  const clipUrl = useAsset()(`videos/${lesson.clips ?? lesson.id}-${page + 1}.mp4`);
   const [badClips, setBadClips] = useState<number[]>([]);
   const clip = clipUrl && !badClips.includes(page) ? clipUrl : null;
   const clipRef = useRef<HTMLVideoElement>(null);

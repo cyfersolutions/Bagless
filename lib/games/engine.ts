@@ -311,7 +311,18 @@ export type PopState = Progress & {
 
 const LANES = [-4.4, -2.2, 0, 2.2, 4.4];
 const BIG_LANES = [-4.2, -1.4, 1.4, 4.2];
-const TOP = 5;
+const TOP = 5.4;
+/** KG's big balloons leave sooner, before they slip behind the big heading. */
+const BIG_TOP = 4.8;
+/** Balloons appear about head height or above, so they don't cover the buddy. */
+const BALLOON_START = 1.6;
+/**
+ * Balloons float behind the buddy. Things farther away look closer to the
+ * middle, so their places are spread by this much to line up with the buddy's.
+ */
+const BALLOON_Z = -1.4;
+const SPREAD = 1.14;
+const HERO_Z = 0.5;
 /** How long a star takes to reach a tapped balloon. */
 const VOLLEY = 0.7;
 const COLOURS = ["#ff5a6e", "#3ba9ff", "#4cc36b", "#ffc83d", "#9b5be0", "#ff8a3d"];
@@ -332,18 +343,17 @@ export function popping(title: string, rounds: Round[], speed: number, options: 
     step(s, dt, held) {
       if (s.won) return { state: s };
       const { x, way } = walk(s.x, held, dt, -4.8, 4.8);
-      // KG's big balloons leave sooner, before they slip behind the big heading.
-      let balloons = s.balloons.map((b) => ({ ...b, y: b.y + speed * dt })).filter((b) => b.y < (big ? 4.1 : TOP));
+      let balloons = s.balloons.map((b) => ({ ...b, y: b.y + speed * dt })).filter((b) => b.y < (big ? BIG_TOP : TOP));
       let { count } = s;
       let wait = s.wait - dt;
       if (wait <= 0) {
         // A lane with no balloon near the bottom, so they never sit on top of each other.
-        const free = lanes.filter((lane) => balloons.every((b) => b.x !== lane || b.y > (big ? 3.2 : 1.6)));
+        const free = lanes.filter((lane) => balloons.every((b) => b.x !== lane || b.y > BALLOON_START + (big ? 2.4 : 1)));
         if (free.length) {
           const lane = free[Math.floor(chance(count + 5) * free.length)];
           const token = nextToken(rounds[s.round], s.got, count);
           const colour = options.colourOf?.(token.name) ?? COLOURS[count % COLOURS.length];
-          balloons.push({ key: count, token, x: lane, y: 0.7, colour });
+          balloons.push({ key: count, token, x: lane, y: BALLOON_START, colour });
           count += 1;
           wait = big ? 1.6 : 1.15;
         }
@@ -394,17 +404,25 @@ export function popping(title: string, rounds: Round[], speed: number, options: 
       const wantedNow = big && s.idle > HINT_AFTER ? s.balloons.filter((b) => !b.hit && isGood(rounds[s.round], s.got, b.token) && b.y < 3.4).sort((a, b) => b.y - a.y)[0] : undefined;
       for (const b of s.balloons) {
         const text = "text" in b.token.show ? b.token.show.text : undefined;
-        things.push({ type: "balloon", id: `balloon-${s.round}-${b.key}`, live: true, at: [b.x, b.y, -0.4], colour: b.colour, text, big, tap: big && !b.hit ? `pop:${b.key}` : undefined, ring: b === wantedNow ? "pick" : undefined });
+        things.push({ type: "balloon", id: `balloon-${s.round}-${b.key}`, live: true, at: [b.x * SPREAD, b.y, BALLOON_Z], colour: b.colour, text, big, tap: big && !b.hit ? `pop:${b.key}` : undefined, ring: b === wantedNow ? "pick" : undefined });
       }
-      for (const star of s.stars) things.push({ type: "star", id: `star-${star.key}`, live: true, at: [star.x, star.y, -0.4] });
+      /** A star starts beside the buddy and travels back to the balloons as it rises. */
+      const flight = (x: number, y: number): [number, number, number] => {
+        const p = clamp((y - 1.9) / 1.6, 0, 1);
+        return [x * (1 + (SPREAD - 1) * p), y, HERO_Z + (BALLOON_Z - HERO_Z) * p];
+      };
+      for (const star of s.stars) things.push({ type: "star", id: `star-${star.key}`, live: true, at: flight(star.x, star.y) });
       for (const v of s.volley) {
         const p = Math.min(1, v.t / VOLLEY);
-        things.push({ type: "star", id: `volley-${v.key}`, live: true, at: [v.from[0] + (v.to[0] - v.from[0]) * p, v.from[1] + (v.to[1] - v.from[1]) * p, -0.4] });
+        const from: [number, number, number] = [v.from[0], v.from[1], HERO_Z];
+        const to: [number, number, number] = [v.to[0] * SPREAD, v.to[1], BALLOON_Z];
+        things.push({ type: "star", id: `volley-${v.key}`, live: true, at: [from[0] + (to[0] - from[0]) * p, from[1] + (to[1] - from[1]) * p, from[2] + (to[2] - from[2]) * p] });
       }
-      for (const b of s.burst) things.push({ type: "fx", id: `burst-${b.key}`, at: [b.x, b.y, -0.4], fx: "frost" });
+      for (const b of s.burst) things.push({ type: "fx", id: `burst-${b.key}`, at: [b.x * SPREAD, b.y, BALLOON_Z], fx: "frost" });
       if (!big) things.push({ type: "pad", id: "aim", live: true, at: [s.x, 0, 0.3], size: [1.2, 1.2], colour: "#ffe45c", round: true });
-      const hero: Hero = { x: s.x, y: 0, z: 0.5, ...pose(s, s.way, s.throwing ? 0 : Math.PI) };
-      return { things, width: big ? 11.8 : 11.4, focus: 0, lookAt: big ? 2.85 : 2.2, hero };
+      const hero: Hero = { x: s.x, y: 0, z: HERO_Z, ...pose(s, s.way, s.throwing ? 0 : Math.PI) };
+      // A wider view stands the camera farther back from everything.
+      return { things, width: big ? 14.4 : 13.8, focus: 0, lookAt: big ? 2.95 : 2.55, hero };
     },
     hud: (s) => ({ ...roundHud(rounds, s), act: big ? undefined : "Throw star" }),
     won: (s) => s.won,

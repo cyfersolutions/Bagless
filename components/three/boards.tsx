@@ -21,7 +21,7 @@ const FONT = "Fredoka, ui-rounded, system-ui, sans-serif";
 /** In KG, boards use Andika, which was designed for children who are learning to read. */
 const font = (): string => (isBright() ? `Andika, ${FONT}` : FONT);
 
-function useCanvasTexture(width: number, height: number, key: string, draw: (ctx: CanvasRenderingContext2D) => void) {
+export function useCanvasTexture(width: number, height: number, key: string, draw: (ctx: CanvasRenderingContext2D) => void) {
   const texture = useMemo(() => {
     const canvas = document.createElement("canvas");
     canvas.width = width;

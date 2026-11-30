@@ -244,9 +244,9 @@ class Component extends DCLogic {
   mountRef = React.createRef(); pvRef = React.createRef(); cvRef = React.createRef();
 
   ST = {
-    solid: { label: 'SOLID', name: 'ICE', color: '#1d8fd1', pv: '#7fd6ff', temp: 0.16, desc: 'Tiny bits packed tight in rows, just wiggling. Ice keeps its shape. It is strong!' },
-    liquid: { label: 'LIQUID', name: 'WATER', color: '#2563d9', pv: '#3a8cf0', temp: 0.5, desc: 'Tiny bits close together, sliding past each other. Water flows and fits through pipes.' },
-    gas: { label: 'GAS', name: 'STEAM', color: '#7c4ddb', pv: '#b59cff', temp: 0.88, desc: 'Tiny bits far apart, zooming everywhere. Steam is so light it floats!' }
+    solid: { label: 'SOLID', name: 'ICE', color: '#1d8fd1', pv: '#16c8ff', temp: 0.16, desc: 'Tiny bits packed tight in rows, just wiggling. Ice keeps its shape. It is strong!' },
+    liquid: { label: 'LIQUID', name: 'WATER', color: '#2563d9', pv: '#1668ff', temp: 0.5, desc: 'Tiny bits close together, sliding past each other. Water flows and fits through pipes.' },
+    gas: { label: 'GAS', name: 'STEAM', color: '#7c4ddb', pv: '#9d5cff', temp: 0.88, desc: 'Tiny bits far apart, zooming everywhere. Steam is so light it floats!' }
   };
   CH = {
     melt: { name: 'Melting!', from: 'solid', to: 'liquid', color: '#f26419', hot: true, text: 'The hot pad warmed Drip up. Heat made Drip\'s tiny bits wiggle faster and faster, until they broke out of their rows. Now they slide around — Drip melted from ice into water!', ex: 'An ice lolly melting on a sunny day.' },
@@ -260,12 +260,12 @@ class Component extends DCLogic {
   GOALS = { plant: 'Water the thirsty flower.', glass: 'Put an ice cube in the lemonade.', balloon: 'Fill the hot-air balloon so it can fly.' };
   LEG = { H: ['#ff6a3d', 'Hot pad'], C: ['#3ec5ff', 'Cold pad'], X: ['#a855f7', 'Super-hot lamp'], F: ['#9ff0ff', 'Frost pad'], P: ['#36d399', 'Pipe'], O: ['#ffd23f', 'Button'], D: ['#ff4d8d', 'Door'], B: ['#e8954a', 'Crate'], ' ': ['#1aa7c9', 'Gap'] };
   THEMES = [
-    { sky: ['#6cc8ff', '#fff3cf'], sea: '#2fc1e0', grass: '#6fd65a', dirt: '#a8693f', fa: '#fff6dc', fb: '#ffe5a0', wall: '#4cbf63', top: '#8ae27a', decor: 'tree', leaf: ['#4cbf63', '#7ed957', '#2fa84f'] },
-    { sky: ['#8fb9ff', '#f4ecff'], sea: '#3a9ae8', grass: '#eef8ff', dirt: '#7c8cc4', fa: '#e6f5ff', fb: '#c9e7ff', wall: '#7aa8ff', top: '#ffffff', decor: 'pine', leaf: ['#3fa86b', '#2e8c5a', '#4cbf7a'] },
-    { sky: ['#4fc4ff', '#ffe2c0'], sea: '#14c4cf', grass: '#ffd98a', dirt: '#c98a52', fa: '#fff2cc', fb: '#ffe0a3', wall: '#ff8a5c', top: '#ffc19c', decor: 'palm', leaf: ['#3cc26a', '#2fae5a', '#5cd67a'] },
-    { sky: ['#b99bff', '#ffd6ec'], sea: '#4cc9f0', grass: '#97e36b', dirt: '#8a5a9c', fa: '#ffe6f3', fb: '#ffcbe5', wall: '#a07cff', top: '#d6c4ff', decor: 'lolly', leaf: ['#ff6b9a', '#ffd23f', '#4cc9f0'] },
-    { sky: ['#ff9a7a', '#ffe4a8'], sea: '#22b5c6', grass: '#f2c46d', dirt: '#a8553a', fa: '#fff1d6', fb: '#ffd8a0', wall: '#e8754a', top: '#f9a66f', decor: 'cactus', leaf: ['#3fae5a', '#52c06a', '#2f9a4c'] },
-    { sky: ['#3b3f9a', '#b48bf0'], sea: '#3b5bdb', grass: '#5ad6a0', dirt: '#3f3775', fa: '#eef0ff', fb: '#d3d9ff', wall: '#5b63e0', top: '#8b93ff', decor: 'crystal', leaf: ['#7af0ff', '#c69bff', '#ff9bd6'] }
+    { sky: ['#6cc8ff', '#fff3cf'], sea: '#0aa9d6', grass: '#6fd65a', dirt: '#a8693f', fa: '#ffe8a8', fb: '#ffd25e', wall: '#4cbf63', top: '#8ae27a', decor: 'tree', leaf: ['#4cbf63', '#7ed957', '#2fa84f'] },
+    { sky: ['#8fb9ff', '#f4ecff'], sea: '#1c7fe0', grass: '#d8ecff', dirt: '#7c8cc4', fa: '#a9b8ff', fb: '#8d9ef5', wall: '#4f6fe0', top: '#ffffff', decor: 'pine', leaf: ['#3fa86b', '#2e8c5a', '#4cbf7a'] },
+    { sky: ['#4fc4ff', '#ffe2c0'], sea: '#00a9bd', grass: '#ffd98a', dirt: '#c98a52', fa: '#ffe19a', fb: '#ffc95c', wall: '#ff8a5c', top: '#ffc19c', decor: 'palm', leaf: ['#3cc26a', '#2fae5a', '#5cd67a'] },
+    { sky: ['#b99bff', '#ffd6ec'], sea: '#0fb0e6', grass: '#97e36b', dirt: '#8a5a9c', fa: '#ffc2e0', fb: '#ff9ecd', wall: '#a07cff', top: '#d6c4ff', decor: 'lolly', leaf: ['#ff6b9a', '#ffd23f', '#4cc9f0'] },
+    { sky: ['#ff9a7a', '#ffe4a8'], sea: '#22b5c6', grass: '#f2c46d', dirt: '#a8553a', fa: '#ffdf9e', fb: '#ffbf66', wall: '#e8754a', top: '#f9a66f', decor: 'cactus', leaf: ['#3fae5a', '#52c06a', '#2f9a4c'] },
+    { sky: ['#3b3f9a', '#b48bf0'], sea: '#3b5bdb', grass: '#5ad6a0', dirt: '#3f3775', fa: '#b6bcff', fb: '#979ff7', wall: '#5b63e0', top: '#8b93ff', decor: 'crystal', leaf: ['#7af0ff', '#c69bff', '#ff9bd6'] }
   ];
   LV = [
     { name: 'The Thirsty Flower', concept: 'Melting', start: 'solid', goal: 'liquid', kind: 'plant',
@@ -446,7 +446,7 @@ class Component extends DCLogic {
     const r = new T.WebGLRenderer({ antialias: true });
     r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
-    r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.1;
+    r.toneMapping = T.NoToneMapping; // film-style tone mapping greys out bright colours
     r.domElement.style.cssText = 'display:block;width:100%;height:100%;';
     el.appendChild(r.domElement); this.renderer = r;
     const scene = (this.scene = new T.Scene());
@@ -454,10 +454,10 @@ class Component extends DCLogic {
     const pm = new T.PMREMGenerator(r), env = new T.Scene();
     env.add(new T.Mesh(new T.BoxGeometry(30, 30, 30), new T.MeshBasicMaterial({ color: '#9ab8d8', side: T.BackSide })));
     const lamp = (c, i, x, y, z, sx, sy, sz) => { const m = new T.Mesh(new T.BoxGeometry(sx, sy, sz), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(i) })); m.position.set(x, y, z); env.add(m); };
-    lamp('#ffffff', 4, 0, 14, 0, 12, 0.5, 12); lamp('#ffe0b8', 2, -14, 6, 4, 0.5, 6, 10); lamp('#cfe0ff', 2, 14, 6, -4, 0.5, 6, 10);
+    lamp('#ffffff', 1.8, 0, 14, 0, 12, 0.5, 12); lamp('#ffe0b8', 0.9, -14, 6, 4, 0.5, 6, 10); lamp('#cfe0ff', 0.9, 14, 6, -4, 0.5, 6, 10);
     scene.environment = pm.fromScene(env, 0.04).texture;
-    this.hemi = new T.HemisphereLight('#ffffff', '#ffd9a8', 0.9); scene.add(this.hemi);
-    const sun = (this.sun = new T.DirectionalLight('#fff1d6', 2.2));
+    this.hemi = new T.HemisphereLight('#ffffff', '#ffd9a8', 0.75); scene.add(this.hemi);
+    const sun = (this.sun = new T.DirectionalLight('#fff1d6', 1.35));
     sun.position.set(5, 14, 6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02;
     scene.add(sun, sun.target);
     const sg = new T.PlaneGeometry(140, 140, 48, 48); sg.rotateX(-Math.PI / 2);
@@ -519,23 +519,34 @@ class Component extends DCLogic {
     const T = this.T, p = new T.Group(), inner = new T.Group();
     p.add(inner); this.scene.add(p); this.player = p; this.pInner = inner;
     const ice = new T.Group();
-    const cube = new T.Mesh(this.rbox(0.66, 0.66, 0.66, 0.14), new T.MeshPhysicalMaterial({ color: '#b8f0ff', transmission: 0.55, roughness: 0.1, thickness: 0.5, ior: 1.31, clearcoat: 1, emissive: '#4cc9f0', emissiveIntensity: 0.12 }));
+    const cube = new T.Mesh(this.rbox(0.66, 0.66, 0.66, 0.14), new T.MeshPhysicalMaterial({ color: '#16c8ff', roughness: 0.12, clearcoat: 1, emissive: '#0077c8', emissiveIntensity: 0.28 }));
+    this.outline(cube, '#063a6b', 1.1);
+    // White streaks make it shine like ice.
+    [[-0.2, 0.17, 0.2, 0.045], [-0.24, 0.07, 0.09, 0.035]].forEach(([x, y, long, wide]) => { const shine = new T.Mesh(new T.BoxGeometry(long, wide, 0.012), new T.MeshBasicMaterial({ color: '#ffffff' })); shine.position.set(x + 0.04, y, 0.336); shine.rotation.z = 0.75; cube.add(shine); });
     cube.position.y = 0.33; ice.add(cube); this.face(ice, 0.02, 0.36, 0.335);
-    const drop = new T.Group(), wm = new T.MeshPhysicalMaterial({ color: '#3b8cff', transmission: 0.25, roughness: 0.05, thickness: 0.6, ior: 1.33, clearcoat: 1, emissive: '#1d4ed8', emissiveIntensity: 0.1 });
+    const drop = new T.Group(), wm = new T.MeshPhysicalMaterial({ color: '#1668ff', roughness: 0.08, clearcoat: 1, emissive: '#0a2fb8', emissiveIntensity: 0.3 });
     const ball = new T.Mesh(new T.SphereGeometry(0.36, 28, 20), wm); ball.position.y = 0.36;
     const tip = new T.Mesh(new T.ConeGeometry(0.258, 0.4, 28), wm); tip.position.y = 0.81;
+    this.outline(ball, '#071c63', 1.09); this.outline(tip, '#071c63', 1.09);
     drop.add(ball, tip); this.face(drop, 0, 0.36, 0.33);
     const cloud = new T.Group(); cloud.position.y = 0.85;
     for (let i = 0; i < 10; i++) {
-      const sp = new T.Sprite(new T.SpriteMaterial({ map: this.canvasTex('smoke'), color: i % 3 ? '#ffffff' : '#e8e0ff', transparent: true, opacity: 0.9, depthWrite: false }));
+      const sp = new T.Sprite(new T.SpriteMaterial({ map: this.canvasTex('smoke'), color: i % 3 ? '#b794ff' : '#7c3aed', transparent: true, opacity: 0.95, depthWrite: false }));
       const a = i * 0.63, rr = i ? 0.22 : 0; sp.position.set(Math.cos(a) * rr, Math.sin(i * 1.3) * 0.12, Math.sin(a) * rr); sp.userData.i = i; sp.scale.setScalar(0.75); cloud.add(sp);
     }
+    // A soft purple middle gives the steam a clear shape against a pale sky.
+    cloud.add(new T.Mesh(new T.SphereGeometry(0.27, 24, 18), new T.MeshStandardMaterial({ color: '#9d6bff', transparent: true, opacity: 0.72, emissive: '#6d28d9', emissiveIntensity: 0.35, depthWrite: false })));
     this.face(cloud, 0, 0.02, 0.36);
     const puddle = new T.Mesh(new T.CylinderGeometry(0.5, 0.5, 0.03, 32), wm); puddle.position.y = 0.015; puddle.visible = false;
     this.puddle = puddle; inner.add(puddle);
     this.bodies = { solid: ice, liquid: drop, gas: cloud };
     inner.add(ice, drop, cloud);
     p.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  }
+  // A slightly larger copy, seen from the inside, draws a dark edge round a shape.
+  outline(mesh, color, size) {
+    const edge = new this.T.Mesh(mesh.geometry, new this.T.MeshBasicMaterial({ color, side: this.T.BackSide }));
+    edge.scale.setScalar(size); mesh.add(edge);
   }
   setBody(st) { Object.keys(this.bodies).forEach((k) => { this.bodies[k].visible = k === st; this.bodies[k].scale.setScalar(1); }); this.puddle.visible = false; }
 
@@ -639,14 +650,14 @@ class Component extends DCLogic {
         continue;
       }
       ((x + z) % 2 ? I.fa : I.fb).push(mx(wx, -0.15, wz));
-      if (ch === 'H') { pad('#ff6a3d', wx, wz, '#ff3d00'); flames(wx, wz, '#ffc94d', '#ff6a00'); }
-      if (ch === 'C') { pad('#3ec5ff', wx, wz, '#0096ff'); flake(wx, wz, '#ffffff', 0.52); }
+      if (ch === 'H') { pad('#ff3d00', wx, wz, '#ff1a00'); flames(wx, wz, '#ffb300', '#ff3d00'); }
+      if (ch === 'C') { pad('#007bff', wx, wz, '#0055e0'); flake(wx, wz, '#ffffff', 0.58); }
       if (ch === 'X') {
-        pad('#a855f7', wx, wz, '#7e22ce'); flames(wx, wz, '#e9d5ff', '#a855f7', true);
+        pad('#9013fe', wx, wz, '#6a00d4'); flames(wx, wz, '#d58bff', '#8b00ff', true);
         const bulb = add(new T.Mesh(new T.SphereGeometry(0.12, 16, 12), this.M('#f3e8ff', { emissive: '#c084fc', emissiveIntensity: 1.2 })), wx, 1.0, wz);
         this.anims.push((t) => (bulb.position.y = 1.0 + Math.sin(t * 2.5) * 0.06));
       }
-      if (ch === 'F') { pad('#c8f6ff', wx, wz, '#38bdf8'); flake(wx, wz, '#0ea5e9', 0.66); }
+      if (ch === 'F') { pad('#00e0ff', wx, wz, '#00a9d6'); flake(wx, wz, '#004f9e', 0.7); }
       if (ch === 'P') {
         const tube = new T.Mesh(new T.CylinderGeometry(0.44, 0.44, 1, 28, 1, true), this.M('#36d399', { transparent: true, opacity: 0.45, side: T.DoubleSide, roughness: 0.15 }));
         const alongX = !isWall(x - 1, z) || !isWall(x + 1, z);
@@ -767,7 +778,7 @@ class Component extends DCLogic {
   pSteam(col) { this.spawn({ sprite: 'smoke', pos: this.around(0.3, 0.3, 0.7), vel: this.V((Math.random() - 0.5) * 0.4, 0.9 + Math.random() * 0.5, (Math.random() - 0.5) * 0.4), life: 1.3, size: 0.3, grow: 0.6, color: col || '#ffffff', op: 0.85 }); }
   pFrost(col) {
     const P = this.player.position, a = Math.random() * 6.283, r = 0.9, y = 0.2 + Math.random() * 0.7;
-    this.spawn({ sprite: 'glow', add: true, pos: this.V(P.x + Math.cos(a) * r, y, P.z + Math.sin(a) * r), vel: this.V(-Math.cos(a) * 1.6, (0.45 - y) * 1.5, -Math.sin(a) * 1.6), life: 0.55, size: 0.16, color: col || '#bff4ff' });
+    this.spawn({ sprite: 'glow', add: true, pos: this.V(P.x + Math.cos(a) * r, y, P.z + Math.sin(a) * r), vel: this.V(-Math.cos(a) * 1.6, (0.45 - y) * 1.5, -Math.sin(a) * 1.6), life: 0.55, size: 0.16, color: col || '#35cfff' });
   }
   pRain() { const p = this.around(0.28, 0.7, 0.9); this.spawn({ pos: p, vel: this.V(0, -2.6, 0), grav: -3, life: 0.4, size: 0.04, color: '#3b8cff', floor: 0.03 }); }
   pSpark(col) { const a = Math.random() * 6.283, s = 1 + Math.random() * 1.6; this.spawn({ sprite: 'glow', add: true, pos: this.around(0.1, 0.3, 0.5), vel: this.V(Math.cos(a) * s, 1.4 + Math.random() * 2, Math.sin(a) * s), grav: -4, life: 0.8, size: 0.22, color: col }); }

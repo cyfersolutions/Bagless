@@ -436,7 +436,7 @@ const ride = (name: string, colors: Record<string, string>, size: Pick<Model, "h
 
 const TYRE = "#222226";
 const AMBULANCE = ride("Ambulance", { Material: TYRE, Bumper: "#2b2b2e", Grey: "#9aa0a6", Lights: "#ffe27a", Red: "#e8402f", White: "#f4f4f2", Windows: "#5fb4ff" }, { w: 3.8 });
-const SCHOOL_BUS = ride("SchoolBus", { Bumper: "#2b2b2e", Details: "#2b2b2e", Lights: "#fff2b0", Wheel: TYRE, Windows: "#35d6f0", Yellow: "#ffcc33" }, { w: 4.4 });
+export const SCHOOL_BUS = ride("SchoolBus", { Bumper: "#2b2b2e", Details: "#2b2b2e", Lights: "#fff2b0", Wheel: TYRE, Windows: "#35d6f0", Yellow: "#ffcc33" }, { w: 4.4 });
 const BICYCLE = ride("Bicycle", { Bike: "#e8402f", Handle: TYRE, "Material.003": TYRE, Wheel: TYRE }, { w: 1.9 }, Math.PI / 2);
 const CONE = ride("TrafficCone", { Orange: "#ff7a1f", White: "#f4f4f2" }, { h: 0.9 });
 const LIGHT = ride("TrafficLight", { TrafficLight: "#6f757c", Red: "#e8402f", Yellow: "#ffcc33", Green: "#3fc25a" }, { h: 3.2 }, -Math.PI / 2);

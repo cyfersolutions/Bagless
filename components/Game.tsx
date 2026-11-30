@@ -13,13 +13,15 @@ import { configureAudio, startAmbience, stopSpeaking } from "@/lib/audio";
 import { setBright } from "@/lib/look";
 import { tapToHear } from "@/lib/tapToHear";
 import { buddyById, levelById, type Lesson, type Subject } from "@/lib/content";
-import { homeworkLeft, today, totalStars, useProgress } from "@/lib/progress";
+import { homeworkLeft, today, totalStars, useProgress, type Learner } from "@/lib/progress";
 import { Islands } from "./screens/Islands";
 import { gameById } from "@/lib/games/library";
 import { htmlGameById } from "@/lib/games/html";
 import { Arcade } from "./screens/Arcade";
 import { GameRoom } from "./screens/GameRoom";
 import { LessonScreen } from "./screens/LessonScreen";
+import { SchoolScreen } from "./screens/SchoolScreen";
+import { SCHOOL_SUBJECTS, hasSchool, type SchoolAt } from "@/lib/schoolhouse";
 import { VillageScreen } from "./screens/VillageScreen";
 import type { Place } from "./three/VillageScene";
 import { ChooseBuddy, ChooseLevel, NameScreen } from "./screens/Welcome";
@@ -39,13 +41,23 @@ type View =
   | { screen: "games" }
   | { screen: "game"; id: string }
   | { screen: "htmlgame"; id: string }
+  | { screen: "school"; at: SchoolAt }
   | { screen: "village"; subject: Subject; place: Place }
-  | { screen: "lesson"; subject: Subject; place: Place; lesson: Lesson };
+  | { screen: "lesson"; subject: Subject; place: Place; lesson: Lesson; /** Set when the lesson was opened from a classroom. */ school?: SchoolAt; startPart?: number };
 
-export default function Game() {
-  const { progress, update, passPart, checkIn, refreshHomework } = useProgress();
+/** Where a class starts from: KG at the school, older classes on the village green. */
+const startOf = (level: string | null, room: "outside" | "hall" = "outside"): View => (level && hasSchool(level) ? { screen: "school", at: { room } } : { screen: "islands" });
+
+type GameProps = {
+  /** The signed-in child. Without one, the app asks for a name and class itself. */
+  account?: Learner;
+  onSignOut?: () => void;
+};
+
+export default function Game({ account, onSignOut }: GameProps) {
+  const { progress, update, passPart, checkIn, refreshHomework } = useProgress(account);
   const files = useAssetSet();
-  const [view, setView] = useState<View>(() => ({ screen: !progress.level ? "level" : progress.buddy ? "islands" : "buddy" }));
+  const [view, setView] = useState<View>(() => (!progress.level ? { screen: "level" } : progress.buddy ? startOf(progress.level) : { screen: "buddy" }));
   const buddy = buddyById(progress.buddy ?? "wizard");
   const level = levelById(progress.level ?? "kg");
 
@@ -81,7 +93,11 @@ export default function Game() {
   const startHomework = (item: HomeworkItem) => {
     setPanel(null);
     const place: Place = { inside: item.chapterIndex, lesson: item.lessonIndex, from: item.chapterIndex };
-    setView({ screen: "lesson", subject: item.subject, place, lesson: item.lesson });
+    const open: View = { screen: "lesson", subject: item.subject, place, lesson: item.lesson };
+    if (!hasSchool(level.id) || !SCHOOL_SUBJECTS.has(item.subject.id)) return setView(open);
+    const room: SchoolAt = { room: "class", subject: item.subject.id, chapter: item.chapterIndex };
+    // A new lesson begins in its classroom, where the letter comes alive. A started one carries on.
+    setView(progress.lessons[item.lesson.id]?.done ? { ...open, school: room } : { screen: "school", at: { ...room, lesson: item.lessonIndex } });
   };
 
   const lessonId = view.screen === "lesson" ? view.lesson.id : null;
@@ -105,7 +121,7 @@ export default function Game() {
             update({ level: id });
             // A new class means a new conversation, with questions that suit it.
             if (id !== progress.level) setMessages([]);
-            setView({ screen: progress.buddy ? "islands" : "buddy" });
+            setView(progress.buddy ? startOf(id) : { screen: "buddy" });
             if (progress.buddy && !checkedIn) setPanel("attendance");
           }}
         />
@@ -113,11 +129,13 @@ export default function Game() {
         <ChooseBuddy
           name={progress.name}
           level={level}
-          onChangeLevel={() => setView({ screen: "level" })}
+          // A signed-in child's class comes from their account, so they can only sign out.
+          onChangeLevel={account ? undefined : () => setView({ screen: "level" })}
+          onSignOut={onSignOut}
           selected={progress.buddy}
           onChoose={(id) => {
             update({ buddy: id });
-            setView({ screen: "islands" });
+            setView(startOf(level.id));
             if (!checkedIn) setPanel("attendance");
           }}
         />
@@ -135,11 +153,29 @@ export default function Game() {
           onBack={() => setView({ screen: "buddy" })}
         />
       ) : view.screen === "games" ? (
-        <Arcade level={level} buddy={buddy} onPlay={(id) => setView({ screen: "game", id })} onPlayHtml={(id) => setView({ screen: "htmlgame", id })} onBack={() => setView({ screen: "islands" })} />
+        <Arcade level={level} buddy={buddy} onPlay={(id) => setView({ screen: "game", id })} onPlayHtml={(id) => setView({ screen: "htmlgame", id })} onBack={() => setView(startOf(level.id, "hall"))} />
       ) : view.screen === "game" ? (
         <GameRoom key={view.id} info={gameById(view.id)!} buddy={buddy} onClose={() => setView({ screen: "games" })} />
       ) : view.screen === "htmlgame" ? (
         <GameFrame key={view.id} game={htmlGameById(view.id)!} onClose={() => setView({ screen: "games" })} />
+      ) : view.screen === "school" ? (
+        <SchoolScreen
+          // A new room starts afresh, so a performance never carries over.
+          key={JSON.stringify(view.at)}
+          at={view.at}
+          name={progress.name}
+          buddy={buddy}
+          subjects={level.subjects}
+          progress={progress}
+          stars={totalStars(progress)}
+          onGo={(at) => setView({ screen: "school", at })}
+          onVillage={(subject) => setView({ screen: "village", subject, place: { inside: null, lesson: null, from: null } })}
+          onStoryDone={(id) => passPart(id, 0)}
+          onOpenLesson={(subject, chapter, index, lesson, startPart) =>
+            setView({ screen: "lesson", subject, lesson, startPart, place: { inside: chapter, lesson: index, from: chapter }, school: { room: "class", subject: subject.id, chapter } })
+          }
+          onLeave={() => setView({ screen: "buddy" })}
+        />
       ) : view.screen === "village" ? (
         <VillageScreen
           key={view.subject.id}
@@ -152,7 +188,7 @@ export default function Game() {
           onOpenLesson={(chapter, index, lesson) =>
             setView({ screen: "lesson", subject: view.subject, place: { inside: chapter, lesson: index, from: chapter }, lesson })
           }
-          onHome={() => setView({ screen: "islands" })}
+          onHome={() => setView(startOf(level.id, "hall"))}
         />
       ) : (
         <LessonScreen
@@ -161,14 +197,18 @@ export default function Game() {
           lesson={view.lesson}
           buddy={buddy}
           record={progress.lessons[view.lesson.id]}
+          startPart={view.startPart}
+          place={view.school ? "classroom" : "house"}
           onPass={onPass}
-          onClose={() => setView({ screen: "village", subject: view.subject, place: view.place })}
+          onClose={() => setView(view.school ? { screen: "school", at: view.school } : { screen: "village", subject: view.subject, place: view.place })}
         />
       )}
 
-      {progress.name && (view.screen === "islands" || view.screen === "village") && (
+      {/* Inside classrooms and corridors the dock is put away, so it covers nothing. */}
+      {progress.name && (view.screen === "islands" || view.screen === "village" || (view.screen === "school" && (view.at.room === "outside" || view.at.room === "hall"))) && (
         <Dock buddy={buddy} homeworkLeft={left} checkedIn={checkedIn} chat={level.look.chat} dashboard={level.id === "senior"} onOpen={(name) => {
-          if (name === "dashboard") signInDashboardStudent();
+          // A signed-in child's own dashboard is already open for them.
+          if (name === "dashboard" && !account) signInDashboardStudent();
           setPanel(name);
         }} onGames={() => setView({ screen: "games" })} />
       )}

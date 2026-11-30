@@ -186,6 +186,35 @@ Limits of the offline pictures: no real HTML labels, lighting, effects or app co
 
 ---
 
+## 7b. Added 2026-11-30: the KG school (read this)
+
+The team now works in the Git repository folder `Bagless/`; the older `little-kids/` folder is out of date. The team has since added HTML games (`lib/games/html.ts`, `GameFrame`), a Grades 4–5 dashboard, per-page science videos, and removed unused model files.
+
+New KG flow (replaces the village green and, for Letters, the village path): `components/screens/SchoolScreen.tsx` and `components/three/school/` (`Outside`, `Hall`, `Corridor`, `Classroom`, `SchoolScene`, `shared`). State is `SchoolAt` in `lib/schoolhouse.ts`.
+- `SCHOOL_SUBJECTS` is `letters` only, as agreed: Letters first as a sample. Other KG doors open the old village path.
+- Living characters: `components/three/Mascot.tsx` (code-made, approved by the user), `lib/mascot.ts` (places eyes, mouth and limbs from the glyph's pixels). `mouthOpen()` in `lib/audio.ts` follows the clip's loudness.
+- The performance marks lesson part 0 (Story) as passed. `LessonScreen` takes `startPart` and `place`.
+- Teacher pointing: `lib/aim.ts` rotates `UpperArmL` and `LowerArmL` each frame; tested on the real model in Node.
+- Seated positions in `Classroom.tsx` match the packs' `SitDown` pose (hips about 0.14 of the height behind the origin). **The frog astronaut has no sit animation**: as the child's buddy it stands beside the desk, and it is never a classmate.
+- `Walker` already draws the buddy marker. Its `rest` prop sets which way the buddy faces when standing (in the school: towards the door, not the child).
+- The corridor is in perspective with doors alternating left and right (`Corridor.tsx`). **The sign positions and camera were calculated so no sign hides another**; re-check them if you change the camera, door spacing or chapter count (tested with 5).
+- Corridor signs sit above their doors and rise with distance (`signY`, `SIGN_OUT`, `SIGN_WIDTH`). To fit them, the corridor has **no visible title** (kept for screen readers). Positions were checked against door frames, other signs and the two corner buttons on six wide screen sizes.
+- Balloon games: balloons float behind the buddy (`BALLOON_Z`, spread by `SPREAD` so they line up) and the camera is farther back.
+- Drip's Big Change v2 (the team's HTML game) was recoloured: no tone mapping, softer lights, bold ice, water and steam with dark outlines, stronger pads, floors and seas. Git has the previous version.
+- KG classrooms: straight rows facing the board, coloured furniture, and decorations in `school/decor.tsx`. Lights only glow and breathe slowly; keep it that way (no flashing for young children).
+- Checked with still renders (not the app itself), a face-placement test over 69 glyphs, the arm test, scripts for all 26 letters, type-check, lint of app code, build, file requests and two real voice lines. **Not seen in a browser.**
+- `npx eslint .` reports errors in `public/Drip's Big Change game/support.js` (the team's file). Lint app code with `npx eslint app components lib`.
+
+## 7c. Added 2026-11-30: sign-in and water lab clips
+
+- `components/Portal.tsx` is now the first screen (loaded by `GameLoader`). It shows the dashboard's sign-in, then routes with `lib/session.ts`: KG and Grades 1–3 students to their world; Grades 4–5 students and all other roles to the dashboard. Grade 4 is treated like Grade 5.
+- The dashboard posts `bs-login` and `bs-logout` to the app (`tellApp` in its script). **A new export of the dashboard will lose this.** The app accepts these only from its own origin.
+- The session is kept in `sessionStorage` (`little-worlds:session`). Progress is per account (`little-worlds:v1:<account id>`). Progress saved before sign-in existed is not carried over.
+- **It is a demo sign-in, not security.** This must be fixed with server-side sign-in before launch.
+- The dashboard's sign-in video is `public/login-av1.mp4`. It is an H.264 file although the page labels it AV1, and `login.mp4` and `login-poster.jpg` are missing.
+- Water lab story: clips 1 and 2 changed places, each with its caption. The files are now `science-water-lab-v2-1..4.mp4` (lesson field `clips`), because videos are cached for a day.
+- Checked: sign-in, sign-out and routing run with the dashboard's own code for all 36 demo accounts; type-check, lint, build and file requests. **Not seen in a browser.**
+
 ## 8. Open items
 
 **Next:** wait for the user's check of KG size and look, story voice timing, the games, the buddy marker, and the **A** on the KG green. Ask for class, lesson, page or screen, and a screenshot.
